@@ -13,6 +13,7 @@
     "import:parousia": "tsx --env-file=.env.local scripts/import-parousia-editorial.ts",
     "audit:veredas-videos": "tsx --env-file=.env.local scripts/audit-veredas-videos.ts",
     "test": "vitest run",
+    "db:ensure-ebd": "tsx --env-file=.env.local scripts/ebd/ensure-schema.ts",
     "db:seed": "prisma db seed"
   },
   "prisma": {

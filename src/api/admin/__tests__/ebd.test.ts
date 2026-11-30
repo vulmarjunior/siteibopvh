@@ -16,10 +16,6 @@ vi.mock('../auth.js', () => ({
   },
 }));
 
-vi.mock('../ebd-schema.js', () => ({
-  ensureEbdSchema: async () => {},
-}));
-
 import { createAdminEbdRouter } from '../ebd.js';
 
 const SHA256 = 'a'.repeat(64);

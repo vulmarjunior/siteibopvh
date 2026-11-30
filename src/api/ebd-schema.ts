@@ -3,14 +3,15 @@ import type { PrismaClient } from '@prisma/client';
 let ebdTablesEnsured = false;
 
 /**
- * Garante as tabelas do módulo EBD Digital em runtime.
+ * Bootstrap manual do schema do módulo EBD Digital.
  *
- * O deploy da Vercel não executa migrations; o primeiro acesso cria/atualiza o
- * schema de forma idempotente, como no módulo Dia das Crianças.
+ * Não é chamado no caminho de requisição: o schema em produção é mantido pela
+ * migration `20261130120000_ebd_schema_idempotente`. Este utilitário existe
+ * apenas para criar o schema em um banco local/novo, via
+ * `npx tsx scripts/ebd/ensure-schema.ts`.
  *
- * Rev. 2 (E5): `EbdQuarter` deixou de existir. Quando o ambiente ainda tem as
- * tabelas do modelo anterior (E2–E4), elas são descartadas uma única vez —
- * a Rev. 2 autoriza o reset porque não há conteúdo EBD em produção.
+ * O reset destrutivo do modelo anterior (E2–E4) foi removido: a produção já
+ * tem conteúdo publicado e o DDL não pode mais apagar tabelas.
  */
 export async function ensureEbdSchema(prisma: PrismaClient) {
   if (ebdTablesEnsured) return;
@@ -27,24 +28,6 @@ export async function ensureEbdSchema(prisma: PrismaClient) {
     EXCEPTION
       WHEN duplicate_object THEN null;
     END $$;`);
-
-    const legacy = await prisma.$queryRawUnsafe<Array<{ exists: boolean }>>(`
-      SELECT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_schema = current_schema()
-          AND table_name = 'EbdLesson'
-          AND column_name = 'quarterId'
-      ) AS "exists"
-    `);
-    if (legacy[0]?.exists) {
-      console.warn('[EBD] Modelo anterior (EbdQuarter) detectado; aplicando reset da Rev. 2.');
-      await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS "EbdCycleLesson";`);
-      await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS "EbdCycle";`);
-      await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS "EbdPdfAsset";`);
-      await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS "EbdLesson";`);
-      await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS "EbdQuarter";`);
-      await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS "EbdEdition";`);
-    }
 
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "EbdEdition" (
@@ -214,6 +197,7 @@ export async function ensureEbdSchema(prisma: PrismaClient) {
 
     ebdTablesEnsured = true;
   } catch (error) {
-    console.error('[EBD] Auto-schema ensure error:', error);
+    console.error('[EBD] Bootstrap do schema falhou:', error);
+    throw error;
   }
 }
