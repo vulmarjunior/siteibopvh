@@ -2,7 +2,7 @@
 
 **Data:** 2026-11-08
 **Autor:** OIKOS (análise somente leitura)
-**Estado:** diagnóstico concluído; correção não iniciada
+**Estado:** diagnóstico concluído em 08/11/2026; correção implementada em 30/11/2026 no PR [#27](https://github.com/vulmarjunior/siteibopvh/pull/27), aguardando deploy e homologação
 **Escopo:** rotas públicas da EBD Digital em produção (`/ebd`, `/ebd/licao/:slug` e `/api/ebd/*`)
 **Fontes:** medições em produção, código do repositório e configuração de deploy. Nenhuma alteração de código, schema, deploy ou dado foi feita.
 
@@ -86,3 +86,16 @@ Sugestão de critérios de aceite para o plano de correção:
 - As medições foram feitas de uma máquina no Brasil, em 2026-11-08; a primeira medição de 24 s pode incluir o primeiro acesso do dia, mas o padrão de cold start foi confirmado em outro módulo (11,2 s) e no código.
 - Não foram abertos o painel do Vercel, o Supabase nem o Coolify; a região e o cache foram lidos nos cabeçalhos das respostas de produção.
 - Não foi executado nenhum comando de escrita, migração ou deploy.
+
+## 8. Implementação — 30/11/2026
+
+Branch `perf/ebd-entrega-rapida`, PR [#27](https://github.com/vulmarjunior/siteibopvh/pull/27). O que mudou:
+
+- `vercel.json`: `regions: ["gru1"]` para as funções ficarem em São Paulo, junto do Supabase.
+- Remoção do `ensureEbdSchema` do caminho das rotas públicas e do admin. O DDL agora é responsabilidade da migration idempotente `20261130120000_ebd_schema_idempotente`; o bootstrap manual fica em `npm run db:ensure-ebd`.
+- Rotas públicas com `Cache-Control: public, max-age=0, s-maxage=300, stale-while-revalidate=600`.
+- Rota da lição: o PDF mais recente vem embutido na consulta do ciclo; as entradas de ciclo ficaram limitadas às publicadas.
+- Leitor: prefetch das lições anterior/próxima.
+- O reset destrutivo (`DROP TABLE`) foi retirado do bootstrap. A migration histórica `20261027120000_ebd_editions_cycles` continua perigosa em banco com conteúdo e não deve ser executada.
+
+Validação local: `tsc`, lint, 213 testes e build verdes. A medição de frio/quente em produção e a conferência de `X-Vercel-Cache` ficam para depois do deploy.
