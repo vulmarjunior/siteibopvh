@@ -238,7 +238,7 @@ homologação). Entrega sem evidência não sobe de status.
 | 2026-10-28 | E7 (revisão de lacunas) | Leitura de `AGENTS.md`, `agente.md`, `ebd-schema.ts`, `provenance.ts`, tipos e chamadas do admin; corrigido o caminho real de schema (runtime), preservado o índice composto para rollback e ampliado o mapa de arquivos; escopo inalterado | Este documento; commit de revisão | Nenhum código alterado |
 | 2026-10-28 | E7.1 (autorização) | Responsável autorizou a alteração de schema/banco sem drop; E7.1 permanece não iniciada | Este documento; autorização no cabeçalho | Nenhum código alterado |
 | 2026-11-30 | E7 (emenda) | A correção de performance (PR #27) retirou o `ensureEbdSchema` do caminho da requisição; o schema passa a ser atualizado por migration idempotente. Reordenado: E7.1 = `slug`/`editorialPeriod`; E7.2 = ano/trimestre anuláveis + JSON 1.1; E7.3 = PDF/admin/UI. Escopo funcional inalterado. | Este documento; PR #27 | Nenhum código da E7 alterado |
-| 2026-11-30 | E7.1 (início) | Schema Prisma, migration e backfill do slug; criação/importação passam a usar o slug persistido. Teste em banco com o schema atual ainda pendente de ambiente. | Branch `feat/ebd-e7-1-slug` | Implementação em andamento |
+| 2026-11-30 | E7.1 (início) | Schema Prisma, migration e backfill do slug; criação/importação passam a usar o slug persistido. Teste em banco com o schema atual ainda pendente de ambiente. | Branch `feat/ebd-e7-1-slug`; PR [#28](https://github.com/vulmarjunior/siteibopvh/pull/28) | Aguardando aplicação da migration e homologação |
 
 ## 11. Verificações do OIKOS (append-only)
 
