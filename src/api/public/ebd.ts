@@ -1,6 +1,5 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { ensureEbdSchema } from '../ebd-schema.js';
 import { resolveStoredPdf } from '../../lib/ebd/storage.js';
 import {
   buildLessonNavigation,
@@ -80,6 +79,25 @@ function toEditionRef(edition: Prisma.EbdEditionGetPayload<{ select: typeof edit
   };
 }
 
+const lessonCycleInclude = {
+  edition: {
+    select: {
+      ...editionSelect,
+      pdfAssets: {
+        orderBy: { version: 'desc' },
+        take: 1,
+        select: { fileName: true, sizeBytes: true, pageCount: true },
+      },
+    },
+  },
+  schedule: {
+    orderBy: { lessonNumber: 'asc' },
+    select: scheduleEntrySelect,
+  },
+} satisfies Prisma.EbdCycleInclude;
+
+type LessonCycleRow = Prisma.EbdCycleGetPayload<{ include: typeof lessonCycleInclude }>;
+
 function scheduleOf(cycle: Pick<CycleRow, 'startsOn' | 'weekday' | 'anchorRevision' | 'schedule'>) {
   const startsOn = civilDateFromDb(cycle.startsOn);
   const lessonCount = cycle.schedule.reduce((max, row) => Math.max(max, row.lessonNumber), 0);
@@ -109,7 +127,10 @@ function lessonFromRow(row: LessonRow, entry: EbdScheduleEntry | undefined): Ebd
   };
 }
 
-function publishedEntries(cycle: CycleRow, schedule: ReturnType<typeof computeEbdSchedule>) {
+function publishedEntries(
+  cycle: Pick<LessonCycleRow, 'schedule'>,
+  schedule: ReturnType<typeof computeEbdSchedule>,
+) {
   const byNumber = new Map(schedule.entries.map((entry) => [entry.lessonNumber, entry]));
   return cycle.schedule
     .filter((row) => row.lesson.status === 'PUBLISHED')
@@ -169,7 +190,9 @@ function toSearchableLesson(row: SearchLessonRow, entry: EbdScheduleEntry): EbdS
 }
 
 function setPublicCache(res: Response) {
-  res.setHeader('Cache-Control', 'no-store');
+  // Conteúdo público que só muda na publicação de uma edição/ciclo.
+  // O navegador revalida sempre; o CDN da Vercel serve a cópia quente.
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
 }
 
 function latestPdfAsset(prisma: PrismaClient, editionId: string) {
@@ -184,11 +207,6 @@ export function createPublicEbdRouter(prisma: PrismaClient) {
 
   router.use((_req, res, next) => {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    next();
-  });
-
-  router.use(async (_req, _res, next) => {
-    await ensureEbdSchema(prisma);
     next();
   });
 
@@ -348,43 +366,23 @@ export function createPublicEbdRouter(prisma: PrismaClient) {
     const record = await prisma.ebdLesson.findFirst({
       where: { slug, status: 'PUBLISHED' },
       include: {
-        edition: { select: editionSelect },
         cycleEntries: {
-          include: {
-            cycle: {
-              select: {
-                id: true,
-                slug: true,
-                className: true,
-                startsOn: true,
-                weekday: true,
-                anchorRevision: true,
-                status: true,
-                publishedAt: true,
-              },
-            },
-          },
+          where: { cycle: { status: 'PUBLISHED' } },
           orderBy: { cycle: { startsOn: 'desc' } },
+          take: 1,
+          select: { cycleId: true },
         },
       },
     });
 
-    if (!record) {
-      res.status(404).json({ error: 'Lição não encontrada ou ainda não publicada.' });
-      return;
-    }
-
-    const publishedCycle = record.cycleEntries
-      .map((entry) => entry.cycle)
-      .find((cycle) => cycle.status === 'PUBLISHED');
-    if (!publishedCycle) {
+    if (!record || record.cycleEntries.length === 0) {
       res.status(404).json({ error: 'Lição não encontrada ou ainda não publicada.' });
       return;
     }
 
     const cycle = await prisma.ebdCycle.findUnique({
-      where: { id: publishedCycle.id },
-      include: cycleInclude,
+      where: { id: record.cycleEntries[0].cycleId },
+      include: lessonCycleInclude,
     });
     if (!cycle) {
       res.status(404).json({ error: 'Ciclo não encontrado.' });
@@ -399,7 +397,7 @@ export function createPublicEbdRouter(prisma: PrismaClient) {
       return;
     }
 
-    const asset = await latestPdfAsset(prisma, cycle.editionId);
+    const asset = cycle.edition.pdfAssets[0] ?? null;
     const index = entries.map(({ row, entry }) => lessonFromRow(row.lesson, entry));
     const lesson: EbdLessonDetail = {
       ...lessonFromRow(record, current.entry),

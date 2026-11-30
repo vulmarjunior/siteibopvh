@@ -2,7 +2,6 @@ import express, { type Response } from 'express';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { createAdminAuthMiddleware, type AdminAuthenticatedRequest } from './auth.js';
 import { hasAdminPermission } from '../../lib/admin/permissions.js';
-import { ensureEbdSchema } from '../ebd-schema.js';
 import {
   assertImportHash,
   cycleSlugFor,
@@ -282,10 +281,6 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
       res.status(403).json({ error: 'Sem permissão para gerenciar a EBD Digital.' });
       return;
     }
-    next();
-  });
-  router.use(async (_req, _res, next) => {
-    await ensureEbdSchema(prisma);
     next();
   });
   router.use((_req, res, next) => {

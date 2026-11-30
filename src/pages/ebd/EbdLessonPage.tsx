@@ -117,6 +117,18 @@ export default function EbdLessonPage() {
           name="description"
           content="Leitura digital da lição da Escola Bíblica Dominical, para uso interno da Igreja Batista Olaria."
         />
+        {lesson?.navigation.previous ? (
+          <link
+            rel="prefetch"
+            href={`/api/ebd/lessons/${encodeURIComponent(lesson.navigation.previous.slug)}`}
+          />
+        ) : null}
+        {lesson?.navigation.next ? (
+          <link
+            rel="prefetch"
+            href={`/api/ebd/lessons/${encodeURIComponent(lesson.navigation.next.slug)}`}
+          />
+        ) : null}
       </Helmet>
 
       <a className="ebd-skip-link" href="#artigo">

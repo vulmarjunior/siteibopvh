@@ -16,6 +16,12 @@ Atualizado em 2026-11-24.
 - DNS autoritativo: Vercel (`ns1.vercel-dns.com` e `ns2.vercel-dns.com`)
 - **Segurança (24/11/2026):** RLS habilitada nas tabelas do Relógio de Oração (`PrayerSentinel`, `PrayerHandover`, `PrayerTopic`, `PrayerPraise`) e da história da igreja (`ChurchPastorate`, `ChurchHistoryItem`); advisors críticos do Supabase removidos. Correção versionada no PR [#26](https://github.com/vulmarjunior/siteibopvh/pull/26), squash `6c05b87`, com CI e deploy Vercel Production verdes.
 
+## Em andamento em 30/11/2026 — performance da EBD
+
+- Branch `perf/ebd-entrega-rapida`, PR [#27](https://github.com/vulmarjunior/siteibopvh/pull/27): funções em `gru1`, schema fora do caminho da requisição, cache de CDN nas rotas públicas, rota da lição reduzida e prefetch das lições vizinhas.
+- O schema da EBD passa a ser mantido pela migration idempotente `20261130120000_ebd_schema_idempotente`; o bootstrap manual é `npm run db:ensure-ebd`. **Não executar** a migration histórica `20261027120000_ebd_editions_cycles` em banco com conteúdo.
+- Validação local concluída (tsc, lint, 213 testes, build). Falta revisar o PR, fazer o deploy e medir frio/quente em produção; `/ebd` continua `noindex`.
+
 ## Retomar em outro computador
 
 ```bash
