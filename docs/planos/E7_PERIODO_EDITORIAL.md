@@ -1,7 +1,7 @@
 # Período editorial generalizado — PRD e plano de execução (E7)
 
 > **Projeto:** siteibopvh (módulo `ebd`)
-> **Status:** aprovado; E7.1 em execução
+> **Status:** aprovado; E7.1 publicado, aguardando homologação
 > **Homologação:** pendente
 > **Aprovado por:** Vulmar Junior em 2026-10-28
 > **Autorização de schema/banco:** Vulmar Junior em 2026-10-28 — sem drop de tabela ou dados
@@ -239,6 +239,8 @@ homologação). Entrega sem evidência não sobe de status.
 | 2026-10-28 | E7.1 (autorização) | Responsável autorizou a alteração de schema/banco sem drop; E7.1 permanece não iniciada | Este documento; autorização no cabeçalho | Nenhum código alterado |
 | 2026-11-30 | E7 (emenda) | A correção de performance (PR #27) retirou o `ensureEbdSchema` do caminho da requisição; o schema passa a ser atualizado por migration idempotente. Reordenado: E7.1 = `slug`/`editorialPeriod`; E7.2 = ano/trimestre anuláveis + JSON 1.1; E7.3 = PDF/admin/UI. Escopo funcional inalterado. | Este documento; PR #27 | Nenhum código da E7 alterado |
 | 2026-11-30 | E7.1 (início) | Schema Prisma, migration e backfill do slug; criação/importação passam a usar o slug persistido. Teste em banco com o schema atual ainda pendente de ambiente. | Branch `feat/ebd-e7-1-slug`; PR [#28](https://github.com/vulmarjunior/siteibopvh/pull/28) | Aguardando aplicação da migration e homologação |
+| 2026-11-30 | E7.1 (publicação) | Migration `20261130130000` aplicada no Supabase e PR #28 integrado por squash (`450913c`); API pública já expõe `edition.slug` e `editorialPeriod`. | PR #28; deploy Vercel Production | Publicado antes da homologação, por dependência de schema |
+| 2026-11-30 | E7.1 (correção do backfill) | O backfill gerou `2022-1t-dultos` porque o `lower()` estava fora do `regexp_replace`; a edição de produção foi corrigida para `2022-1t-adultos` e a migration idempotente `20261130140000_ebd_edition_slug_fix` foi adicionada para os próximos ambientes. | `20261130140000_ebd_edition_slug_fix`; conferência na API | Defeito detectado na verificação pós-deploy; lições, ciclo e PDF não afetados |
 
 ## 11. Verificações do OIKOS (append-only)
 

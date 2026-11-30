@@ -48,10 +48,12 @@ Fonte oficial das pendências deste projeto.
   ou compartilhar links públicos. Detalhes em
   [planos/E5_PROVENIENCIA_EDITORIAL.md](planos/E5_PROVENIENCIA_EDITORIAL.md) §17.
   O plano da E7 está aprovado em 28/10/2026 e em execução desde 30/11/2026:
-  a E7.1 (slug/editorialPeriod) está implementada na branch
-  `feat/ebd-e7-1-slug` ([PR #28](https://github.com/vulmarjunior/siteibopvh/pull/28))
-  e a migration `20261130130000_ebd_editorial_period` aguarda aplicação;
-  E7.2–E7.4 pendentes.
+  a E7.1 (slug/editorialPeriod) foi publicada pelo PR
+  [#28](https://github.com/vulmarjunior/siteibopvh/pull/28) (squash `450913c`),
+  com a migration `20261130130000_ebd_editorial_period` aplicada no Supabase;
+  o backfill foi corrigido para `2022-1t-adultos` e a migration idempotente
+  `20261130140000_ebd_edition_slug_fix` cobre os próximos ambientes.
+  E7.1 aguarda homologação; E7.2–E7.4 pendentes.
   [planos/E7_PERIODO_EDITORIAL.md](planos/E7_PERIODO_EDITORIAL.md).
 
 ## Concluídas
