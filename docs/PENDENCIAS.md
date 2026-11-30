@@ -54,10 +54,12 @@ Fonte oficial das pendências deste projeto.
   o backfill foi corrigido para `2022-1t-adultos` e a migration idempotente
   `20261130140000_ebd_edition_slug_fix` cobre os próximos ambientes.
   E7.2/E7.3 (JSON 1.1, período, ano/trimestre anuláveis, PDF por slug e UI)
-  estão implementadas na branch `feat/ebd-e7-2-3-periodo`
-  ([PR #30](https://github.com/vulmarjunior/siteibopvh/pull/30)); a migration
-  `20261130150000_ebd_edition_year_quarter_optional` aguarda aplicação.
-  E7.1 aguarda homologação; E7.4 pendente.
+  foram publicadas pelo [PR #30](https://github.com/vulmarjunior/siteibopvh/pull/30)
+  (squash `c9cce3d`) e a migration `20261130150000_ebd_edition_year_quarter_optional`
+  foi aplicada. A 1T2022 foi verificada em produção sem alteração de slug,
+  lições, ciclo ou PDF. E7.4 aguarda homologação; a criação sintética por
+  período está coberta por testes, mas o preview não tem banco para o teste
+  funcional.
   [planos/E7_PERIODO_EDITORIAL.md](planos/E7_PERIODO_EDITORIAL.md).
 
 ## Concluídas

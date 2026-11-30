@@ -28,7 +28,15 @@ Atualizado em 2026-11-30.
 - PR [#28](https://github.com/vulmarjunior/siteibopvh/pull/28) integrado por squash (`450913c`): `EbdEdition` ganhou `slug` único e `editorialPeriod`; criação, correção de metadados e importação usam o slug persistido.
 - Migration `20261130130000_ebd_editorial_period` aplicada no Supabase. O backfill inicial gerou `2022-1t-dultos`; a edição foi corrigida para `2022-1t-adultos` e a migration idempotente `20261130140000_ebd_edition_slug_fix` foi publicada no PR [#29](https://github.com/vulmarjunior/siteibopvh/pull/29) (squash `45409a5`).
 - Conferência em produção: `/api/ebd/cycles` e a lição retornam `edition.slug = 2022-1t-adultos`; lições, ciclo, PDF e URLs da 1T2022 não mudaram.
-- `year`/`quarter` continuam obrigatórios nesta entrega. E7.2 (JSON 1.1 + ano/trimestre anuláveis), E7.3 (PDF/admin/UI por período) e E7.4 (compatibilidade e homologação) seguem pendentes. `/ebd` continua `noindex`.
+- `year`/`quarter` continuaram obrigatórios nesta entrega. E7.2/E7.3 foram publicadas na sequência; E7.4 está em homologação. `/ebd` continua `noindex`.
+
+## E7.2/E7.3 publicados em 30/11/2026 — período editorial
+
+- PR [#30](https://github.com/vulmarjunior/siteibopvh/pull/30) integrado por squash (`c9cce3d`); migration `20261130150000_ebd_edition_year_quarter_optional` aplicada, permitindo `year`/`quarter` nulos sem alterar valores existentes.
+- JSON 1.1.0 aceita `(year + quarter)` ou `period`; 1.0.0 continua exigindo ano/trimestre. Edições por período ganham slug próprio e novos PDFs vão para `ebd/<slug>/`; o caminho legado continua aceito.
+- Admin e leitor exibem o período quando presente, com fallback para “Nº trimestre de AAAA”. O extrator ganhou `--schema-version 1.1.0` e `--period`.
+- Conferência em produção: ciclo `adultos-2026-11-29` com 13 lições, `edition.slug = 2022-1t-adultos`, ano/trimestre 2022/1, PDF e URLs da 1T2022 preservados; `/ebd` 200 com `noindex`.
+- E7.4 está em homologação. A criação sintética por período está coberta por testes de rota, mas não foi executada no preview porque o ambiente de Preview não tem banco/schema da EBD.
 
 ## Retomar em outro computador
 
