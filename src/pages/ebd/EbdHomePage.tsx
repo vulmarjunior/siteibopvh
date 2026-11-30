@@ -344,7 +344,7 @@ export default function EbdHomePage() {
                     </div>
                     <p className="mt-4 border-t ebd-border pt-3 text-xs leading-relaxed ebd-muted">
                       Conteúdo editorial: {cycle.edition.title} • {cycle.edition.publisher} •{' '}
-                      {editionLabel(cycle.edition.year, cycle.edition.quarter)}
+                      {editionLabel(cycle.edition.year, cycle.edition.quarter, cycle.edition.editorialPeriod)}
                       {cycle.edition.issue ? ` • Edição ${cycle.edition.issue}` : ''}
                       {cycle.edition.volume ? ` • Volume ${cycle.edition.volume}` : ''}
                     </p>

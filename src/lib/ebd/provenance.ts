@@ -12,8 +12,9 @@ import type { EbdImportEdition } from './import.js';
 export interface EbdEditionMetadata {
   publisher: string;
   title: string;
-  year: number;
-  quarter: number;
+  year: number | null;
+  quarter: number | null;
+  editorialPeriod: string | null;
   className: string;
   issue: number | null;
   volume: number | null;
@@ -24,6 +25,7 @@ export type EbdEditionDivergenceField =
   | 'title'
   | 'year'
   | 'quarter'
+  | 'period'
   | 'className'
   | 'issue'
   | 'volume';
@@ -46,6 +48,7 @@ const LABELS: Record<EbdEditionDivergenceField, string> = {
   title: 'Título',
   year: 'Ano editorial',
   quarter: 'Trimestre editorial',
+  period: 'Período editorial',
   className: 'Turma',
   issue: 'Edição (nº)',
   volume: 'Volume',
@@ -53,7 +56,7 @@ const LABELS: Record<EbdEditionDivergenceField, string> = {
 
 const integerLabel = (value: number | null): string => (value === null ? '—' : String(value));
 
-const quarterLabel = (value: number): string => `${value}º trimestre`;
+const quarterLabel = (value: number | null): string => (value === null ? '—' : `${value}º trimestre`);
 
 /**
  * Só libera a correção de ano/trimestre/turma enquanto a edição não tiver
@@ -93,12 +96,23 @@ export function editionDivergences(
 
   add('publisher', jsonEdition.publisher, edition.publisher, jsonEdition.publisher !== edition.publisher);
   add('title', jsonEdition.title, edition.title, jsonEdition.title !== edition.title);
-  add('year', String(jsonEdition.year), String(edition.year), jsonEdition.year !== edition.year);
+  add(
+    'year',
+    integerLabel(jsonEdition.year),
+    integerLabel(edition.year),
+    jsonEdition.year !== edition.year,
+  );
   add(
     'quarter',
     quarterLabel(jsonEdition.quarter),
     quarterLabel(edition.quarter),
     jsonEdition.quarter !== edition.quarter,
+  );
+  add(
+    'period',
+    jsonEdition.period ?? '—',
+    edition.editorialPeriod ?? '—',
+    (jsonEdition.period ?? null) !== edition.editorialPeriod,
   );
   add('className', jsonEdition.class, edition.className, jsonEdition.class !== edition.className);
   add('issue', integerLabel(jsonIssue), integerLabel(edition.issue), jsonIssue !== edition.issue);

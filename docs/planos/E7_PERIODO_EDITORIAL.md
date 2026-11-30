@@ -1,7 +1,7 @@
 # Período editorial generalizado — PRD e plano de execução (E7)
 
 > **Projeto:** siteibopvh (módulo `ebd`)
-> **Status:** aprovado; E7.1 publicado, aguardando homologação
+> **Status:** aprovado; E7.1 publicado; E7.2/E7.3 em execução
 > **Homologação:** pendente
 > **Aprovado por:** Vulmar Junior em 2026-10-28
 > **Autorização de schema/banco:** Vulmar Junior em 2026-10-28 — sem drop de tabela ou dados
@@ -145,8 +145,8 @@ PDF das edições já publicadas e sem deixar de aceitar o JSON v1.0.0.
 | ID | Entrega | Critério de aceite (verificável) | Status | Evidência |
 |---|---|---|---|---|
 | E7.1 | Slug da edição, período e backfill | `EbdEdition` ganha `slug` único e `editorialPeriod`; ano/trimestre continuam obrigatórios nesta entrega; unique composto antigo preservado; migration nova roda depois da `20261130120000_ebd_schema_idempotente`, sem drop; backfill via `editionSlugFor` e `slug NOT NULL/UNIQUE` só depois da conferência; testado em banco com o schema atual (não só vazio); contagem de edições registrada antes do backfill; autorização específica para alterar schema/banco registrada | em execução | |
-| E7.2 | Contrato JSON v1.1, período e ano/trimestre anuláveis | `validateEbdImport` aceita 1.0.0 e 1.1.0; 1.1.0 aceita `(year + quarter)` ou `period`; banco, Prisma e tipos passam a aceitar `year`/`quarter` nulos; `editionDivergences` compara período e lida com nulos; extrator emite 1.1.0 sob flag; testes cobrem os dois contratos | planejado | |
-| E7.3 | Caminho de PDF, admin, UI e criação por período | Edição nasce do JSON com período; slug gerado/regenerado enquanto editável e congelado no primeiro asset; lições usam o slug persistido; novos PDFs em `ebd/<slug>/`; `editionLabel` aceita ano/trimestre nulos e período; admin exibe e edita o período; PATCH aceita nulos; lista ordena como RF13 | planejado | |
+| E7.2 | Contrato JSON v1.1, período e ano/trimestre anuláveis | `validateEbdImport` aceita 1.0.0 e 1.1.0; 1.1.0 aceita `(year + quarter)` ou `period`; banco, Prisma e tipos passam a aceitar `year`/`quarter` nulos; `editionDivergences` compara período e lida com nulos; extrator emite 1.1.0 sob flag; testes cobrem os dois contratos | em execução | Branch `feat/ebd-e7-2-3-periodo`; migration `20261130150000_ebd_edition_year_quarter_optional` |
+| E7.3 | Caminho de PDF, admin, UI e criação por período | Edição nasce do JSON com período; slug gerado/regenerado enquanto editável e congelado no primeiro asset; lições usam o slug persistido; novos PDFs em `ebd/<slug>/`; `editionLabel` aceita ano/trimestre nulos e período; admin exibe e edita o período; PATCH aceita nulos; lista ordena como RF13 | em execução | Branch `feat/ebd-e7-2-3-periodo`; testes locais verdes |
 | E7.4 | Compatibilidade, testes e homologação | 1T2022 mantém slug, URLs, lições e caminho do PDF; edição sintética só de período é criada, importada e publicada em preview; v1.0.0 continua importando; `noindex` reconferido por header e DOM; testes, lint, build e CI verdes; roteiro de homologação executado e aceite registrado | planejado | |
 
 **Vocabulário de status:** `planejado` → `em execução` → `implementado` → `testado` → `homologado` → `publicado`. Também `bloqueado` e `abandonado`.
@@ -241,6 +241,7 @@ homologação). Entrega sem evidência não sobe de status.
 | 2026-11-30 | E7.1 (início) | Schema Prisma, migration e backfill do slug; criação/importação passam a usar o slug persistido. Teste em banco com o schema atual ainda pendente de ambiente. | Branch `feat/ebd-e7-1-slug`; PR [#28](https://github.com/vulmarjunior/siteibopvh/pull/28) | Aguardando aplicação da migration e homologação |
 | 2026-11-30 | E7.1 (publicação) | Migration `20261130130000` aplicada no Supabase e PR #28 integrado por squash (`450913c`); API pública já expõe `edition.slug` e `editorialPeriod`. | PR #28; deploy Vercel Production | Publicado antes da homologação, por dependência de schema |
 | 2026-11-30 | E7.1 (correção do backfill) | O backfill gerou `2022-1t-dultos` porque o `lower()` estava fora do `regexp_replace`; a edição de produção foi corrigida para `2022-1t-adultos` e a migration idempotente `20261130140000_ebd_edition_slug_fix` foi adicionada para os próximos ambientes. | `20261130140000_ebd_edition_slug_fix`; conferência na API | Defeito detectado na verificação pós-deploy; lições, ciclo e PDF não afetados |
+| 2026-11-30 | E7.2/E7.3 (implementação) | JSON 1.1.0 com período e ano/trimestre opcionais; migration `20261130150000`; slug por período; admin/UI de período; PDF por slug; rótulos com fallback; extrator 1.1.0. 221 testes verdes. | Branch `feat/ebd-e7-2-3-periodo`; PR [#30](https://github.com/vulmarjunior/siteibopvh/pull/30) | Migration pendente de aplicação e homologação |
 
 ## 11. Verificações do OIKOS (append-only)
 

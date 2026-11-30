@@ -92,8 +92,14 @@ export function normalizeFigures(value: unknown): EbdFigure[] {
   return figures;
 }
 
-export function editionLabel(year: number, quarter: number): string {
-  return `${quarter}º trimestre de ${year}`;
+export function editionLabel(
+  year: number | null,
+  quarter: number | null,
+  period?: string | null,
+): string {
+  if (period && period.trim()) return period.trim();
+  if (year !== null && quarter !== null) return `${quarter}º trimestre de ${year}`;
+  return 'Período não informado';
 }
 
 export function formatPageRange(startPage: number, endPage: number): string {

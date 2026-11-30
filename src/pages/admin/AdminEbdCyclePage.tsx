@@ -461,7 +461,7 @@ export default function AdminEbdCyclePage() {
             <h2 className="font-serif text-lg font-bold">Proveniência editorial</h2>
             <p className="mt-1 text-sm font-bold">{cycle.edition.title}</p>
             <p className="text-sm text-stone-600">
-              {cycle.edition.publisher} • {editionLabel(cycle.edition.year, cycle.edition.quarter)}
+              {cycle.edition.publisher} • {editionLabel(cycle.edition.year, cycle.edition.quarter, cycle.edition.editorialPeriod)}
               {cycle.edition.issue ? ` • Edição ${cycle.edition.issue}` : ''}
               {cycle.edition.volume ? ` • Volume ${cycle.edition.volume}` : ''}
             </p>

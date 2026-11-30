@@ -51,7 +51,7 @@ export default function AdminEbdPage() {
       const validation = validateEbdImport(parsed);
       if (validation.ok === false) {
         setJsonErrors(validation.errors);
-        setError('O JSON não segue o esquema de importação v1.0.0.');
+        setError('O JSON não segue os esquemas de importação v1.0.0/v1.1.0.');
         return;
       }
       setPayload(validation.data);
@@ -118,7 +118,7 @@ export default function AdminEbdPage() {
 
             <div className="mt-4 grid gap-3">
               <label className="text-sm font-semibold">
-                JSON de importação (v1.0.0)
+                JSON de importação (v1.0.0 ou v1.1.0)
                 <input
                   type="file"
                   accept="application/json,.json"
@@ -145,7 +145,7 @@ export default function AdminEbdPage() {
                   <dl className="mt-2 grid grid-cols-2 gap-2 text-xs">
                     <div>
                       <dt className="font-bold uppercase tracking-wide text-stone-500">Período editorial</dt>
-                      <dd>{editionLabel(payload.edition.year, payload.edition.quarter)}</dd>
+                      <dd>{editionLabel(payload.edition.year, payload.edition.quarter, payload.edition.period)}</dd>
                     </div>
                     <div>
                       <dt className="font-bold uppercase tracking-wide text-stone-500">Turma</dt>
@@ -180,8 +180,9 @@ export default function AdminEbdPage() {
               </button>
 
               <p className="text-xs text-stone-500">
-                O esquema v1.0.0 é obrigatório. O hash e o tamanho do PDF continuam sendo conferidos
-                como bloqueios na importação das lições.
+                Os esquemas v1.0.0 e v1.1.0 são aceitos. No v1.1.0, informe ano + trimestre ou
+                um período editorial. O hash e o tamanho do PDF continuam sendo conferidos como
+                bloqueios na importação das lições.
               </p>
             </div>
           </article>
@@ -205,7 +206,7 @@ export default function AdminEbdPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-bold uppercase tracking-wide text-amber-700">
-                        {editionLabel(edition.year, edition.quarter)} • {edition.className}
+                        {editionLabel(edition.year, edition.quarter, edition.editorialPeriod)} • {edition.className}
                       </p>
                       <h2 className="mt-1 font-serif text-xl font-bold leading-tight">{edition.title}</h2>
                       <p className="mt-1 text-sm text-stone-600">

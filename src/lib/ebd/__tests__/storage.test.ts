@@ -25,7 +25,8 @@ describe('storage da EBD', () => {
 
   it('normaliza a turma e monta o caminho versionado', () => {
     expect(classSlug('Jovens e Adultos')).toBe('jovens-e-adultos');
-    expect(buildPdfStoragePath(2022, 1, 'Adultos', 3)).toBe('ebd/2022/1/adultos/revista-v3.pdf');
+    expect(buildPdfStoragePath('2022-1t-adultos', 3)).toBe('ebd/2022-1t-adultos/revista-v3.pdf');
+    expect(isValidPdfStoragePath('ebd/2022-1t-adultos/revista-v3.pdf')).toBe(true);
     expect(isValidPdfStoragePath('ebd/2022/1/adultos/revista-v3.pdf')).toBe(true);
     expect(isValidPdfStoragePath('ebd/../../revista.pdf')).toBe(false);
     expect(isValidPdfStoragePath('outro/2022/1/adultos/revista-v1.pdf')).toBe(false);

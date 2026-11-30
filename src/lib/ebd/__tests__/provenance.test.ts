@@ -25,6 +25,7 @@ function edition(overrides: Partial<EbdEditionMetadata> = {}): EbdEditionMetadat
     title: 'Revista de Jovens e Adultos',
     year: 2022,
     quarter: 1,
+    editorialPeriod: null,
     className: 'Adultos',
     issue: 72,
     volume: 18,
@@ -52,6 +53,15 @@ describe('editionDivergences', () => {
       json: '1º trimestre',
       edition: '4º trimestre',
     });
+  });
+
+  it('compara o período editorial e lida com ano/trimestre nulos', () => {
+    const result = editionDivergences(
+      jsonEdition({ year: null, quarter: null, period: 'Edição especial' }),
+      edition({ year: null, quarter: null, editorialPeriod: 'Outro período' }),
+    );
+    expect(result.map((item) => item.field)).toEqual(['period']);
+    expect(result[0]).toMatchObject({ json: 'Edição especial', edition: 'Outro período' });
   });
 
   it('aponta também os campos que o import sobrescreve com o JSON', () => {

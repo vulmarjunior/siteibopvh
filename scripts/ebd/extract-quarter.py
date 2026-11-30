@@ -351,6 +351,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--issue", type=int, default=72)
     parser.add_argument("--volume", type=int, default=18)
     parser.add_argument("--class", dest="class_name", default="Adultos")
+    parser.add_argument(
+        "--schema-version",
+        choices=["1.0.0", "1.1.0"],
+        default="1.0.0",
+        help="1.1.0 aceita period e mantém compatibilidade com 1.0.0",
+    )
+    parser.add_argument("--period", default=None, help="Período editorial livre (exigido no 1.1.0 sem ano/trimestre)")
     return parser.parse_args()
 
 
@@ -363,6 +370,10 @@ def main() -> None:
         raise SystemExit("Intervalo de lições inválido.")
     if args.page_offset < 0:
         raise SystemExit("page-offset inválido.")
+    if args.period and args.schema_version != "1.1.0":
+        raise SystemExit("--period exige --schema-version 1.1.0.")
+    if args.period and len(args.period) > 120:
+        raise SystemExit("--period deve ter no máximo 120 caracteres.")
 
     with pdfplumber.open(pdf_path) as pdf:
         summary, ficha_page = parse_summary(pdf, args.summary_page)
@@ -401,7 +412,7 @@ def main() -> None:
             )
 
         data = {
-            "schema_version": "1.0.0",
+            "schema_version": args.schema_version,
             "source": {
                 "file_name": pdf_path.name,
                 "sha256": source_hash,
@@ -413,6 +424,7 @@ def main() -> None:
                 "title": args.edition_title,
                 "year": args.year,
                 "quarter": args.quarter,
+                **({"period": args.period} if args.schema_version == "1.1.0" and args.period else {}),
                 "issue": args.issue,
                 "volume": args.volume,
                 "class": args.class_name,

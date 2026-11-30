@@ -14,8 +14,8 @@ export interface EbdAdminEditionRef {
   slug: string;
   editorialPeriod: string | null;
   publisher: string;
-  year: number;
-  quarter: number;
+  year: number | null;
+  quarter: number | null;
   className: string;
   title: string;
   issue: number | null;

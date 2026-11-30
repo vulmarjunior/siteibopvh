@@ -10,8 +10,9 @@ export interface EbdImportSource {
 export interface EbdImportEdition {
   publisher: string;
   title: string;
-  year: number;
-  quarter: number;
+  year: number | null;
+  quarter: number | null;
+  period?: string | null;
   issue?: number | null;
   volume?: number | null;
   class: string;
@@ -56,8 +57,10 @@ export interface EbdImportLesson {
   review?: EbdImportReview;
 }
 
+export type EbdImportSchemaVersion = '1.0.0' | '1.1.0';
+
 export interface EbdImportPayload {
-  schema_version: '1.0.0';
+  schema_version: EbdImportSchemaVersion;
   source: EbdImportSource;
   edition: EbdImportEdition;
   lessons: EbdImportLesson[];
@@ -108,8 +111,9 @@ export function validateEbdImport(value: unknown): EbdImportValidation {
   if (!isRecord(value)) return { ok: false, errors: ['O JSON precisa ser um objeto.'] };
 
   const errors: string[] = [];
-  if (value.schema_version !== '1.0.0') {
-    errors.push('schema_version deve ser "1.0.0".');
+  const schemaVersion = value.schema_version;
+  if (schemaVersion !== '1.0.0' && schemaVersion !== '1.1.0') {
+    errors.push('schema_version deve ser "1.0.0" ou "1.1.0".');
   }
 
   const source = isRecord(value.source) ? value.source : null;
@@ -131,6 +135,7 @@ export function validateEbdImport(value: unknown): EbdImportValidation {
   const editionTitle = edition ? nonEmptyText(edition.title) : null;
   const year = edition ? integer(edition.year) : null;
   const quarter = edition ? integer(edition.quarter) : null;
+  const period = edition && schemaVersion === '1.1.0' ? nonEmptyText(edition.period) : null;
   const className = edition ? nonEmptyText(edition.class) : null;
   const issue = edition && edition.issue != null ? integer(edition.issue) : null;
   const volume = edition && edition.volume != null ? integer(edition.volume) : null;
@@ -138,8 +143,22 @@ export function validateEbdImport(value: unknown): EbdImportValidation {
     if (!publisher) errors.push('edition.publisher: campo obrigatório.');
     if (!editionTitle) errors.push('edition.title: campo obrigatório.');
     if (!className) errors.push('edition.class: campo obrigatório.');
-    if (year === null || year < 1900) errors.push('edition.year: informe um ano válido.');
-    if (quarter === null || quarter < 1 || quarter > 4) errors.push('edition.quarter: informe 1 a 4.');
+
+    if (schemaVersion === '1.0.0') {
+      if (year === null || year < 1900) errors.push('edition.year: informe um ano válido.');
+      if (quarter === null || quarter < 1 || quarter > 4) errors.push('edition.quarter: informe 1 a 4.');
+    } else {
+      const hasYear = year !== null;
+      const hasQuarter = quarter !== null;
+      if (hasYear !== hasQuarter) {
+        errors.push('edition: informe ano e trimestre juntos, ou use apenas period.');
+      }
+      if (hasYear && year < 1900) errors.push('edition.year: informe um ano válido.');
+      if (hasQuarter && (quarter < 1 || quarter > 4)) errors.push('edition.quarter: informe 1 a 4.');
+      if (!hasYear && !period) errors.push('edition: informe (year + quarter) ou period.');
+      if (period && period.length > 120) errors.push('edition.period: use no máximo 120 caracteres.');
+    }
+
     if (issue !== null && issue < 1) errors.push('edition.issue: informe um inteiro positivo ou nulo.');
     if (volume !== null && volume < 1) errors.push('edition.volume: informe um inteiro positivo ou nulo.');
   }
@@ -314,7 +333,7 @@ export function validateEbdImport(value: unknown): EbdImportValidation {
   return {
     ok: true,
     data: {
-      schema_version: '1.0.0',
+      schema_version: schemaVersion === '1.1.0' ? '1.1.0' : '1.0.0',
       source: {
         file_name: fileName!,
         sha256,
@@ -324,8 +343,9 @@ export function validateEbdImport(value: unknown): EbdImportValidation {
       edition: {
         publisher: publisher!,
         title: editionTitle!,
-        year: year!,
-        quarter: quarter!,
+        year,
+        quarter,
+        period,
         issue,
         volume,
         class: className!,
@@ -357,6 +377,25 @@ export function slugify(value: string): string {
  */
 export function editionSlugFor(year: number, quarter: number, className: string): string {
   return `${year}-${quarter}t-${slugify(className) || 'turma'}`;
+}
+
+/** Slug de uma edição identificada por período editorial livre. */
+export function editionSlugForPeriod(period: string, className: string): string {
+  const normalizedPeriod = period.replace(/º/g, 'o').replace(/ª/g, 'a');
+  return `${slugify(normalizedPeriod) || 'periodo'}-${slugify(className) || 'turma'}`;
+}
+
+/** Escolhe o formato do slug conforme a proveniência disponível. */
+export function editionSlugForImport(edition: {
+  year: number | null;
+  quarter: number | null;
+  period?: string | null;
+  class: string;
+}): string {
+  if (edition.year !== null && edition.quarter !== null) {
+    return editionSlugFor(edition.year, edition.quarter, edition.class);
+  }
+  return editionSlugForPeriod(edition.period ?? '', edition.class);
 }
 
 /** Slug permanente da lição dentro da edição; não muda ao reancorar ciclos. */

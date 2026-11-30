@@ -913,8 +913,8 @@ model EbdEdition {
   slug            String       @unique
   editorialPeriod String?
   publisher       String
-  year            Int
-  quarter         Int
+  year            Int?
+  quarter         Int?
   className       String
   issue           Int?
   volume          Int?
