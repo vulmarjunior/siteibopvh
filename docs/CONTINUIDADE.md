@@ -6,7 +6,7 @@ Atualizado em 2026-11-30.
 
 - Repositório: `https://github.com/vulmarjunior/siteibopvh`
 - Branch de continuidade: `main` (produção)
-- Branch em andamento: `main` — E2, E3 e E4 homologadas e em produção; **E5 (ciclos e calendário) publicada e homologada em 27/10/2026; decisões da proveniência editorial tomadas em 27/10/2026 (Rev. 3), decisões 1, 2 e 5 implementadas e publicadas na Rev. 4 (PR [#25](https://github.com/vulmarjunior/siteibopvh/pull/25), squash `7695173`); edição órfã removida; E6 publicada em 27/10/2026 com o ciclo `adultos-2026-11-29`**; decisão 3 em execução — E7.1 publicada em 30/11/2026
+- Branch em andamento: `main` — E2, E3 e E4 homologadas e em produção; **E5 (ciclos e calendário) publicada e homologada em 27/10/2026; decisões da proveniência editorial tomadas em 27/10/2026 (Rev. 3), decisões 1, 2 e 5 implementadas e publicadas na Rev. 4 (PR [#25](https://github.com/vulmarjunior/siteibopvh/pull/25), squash `7695173`); edição órfã removida; E6 publicada em 27/10/2026 com o ciclo `adultos-2026-11-29`**; decisão 3 concluída — E7 homologada em 30/11/2026
 - Hospedagem: Vercel, projeto `ibopvh`
 - Produção: `https://ibopvh.com.br`
 - Alias Vercel: `https://ibopvh.vercel.app`
@@ -30,13 +30,13 @@ Atualizado em 2026-11-30.
 - Conferência em produção: `/api/ebd/cycles` e a lição retornam `edition.slug = 2022-1t-adultos`; lições, ciclo, PDF e URLs da 1T2022 não mudaram.
 - `year`/`quarter` continuaram obrigatórios nesta entrega. E7.2/E7.3 foram publicadas na sequência; E7.4 está em homologação. `/ebd` continua `noindex`.
 
-## E7.2/E7.3 publicados em 30/11/2026 — período editorial
+## E7 publicada e homologada em 30/11/2026 — período editorial
 
 - PR [#30](https://github.com/vulmarjunior/siteibopvh/pull/30) integrado por squash (`c9cce3d`); migration `20261130150000_ebd_edition_year_quarter_optional` aplicada, permitindo `year`/`quarter` nulos sem alterar valores existentes.
 - JSON 1.1.0 aceita `(year + quarter)` ou `period`; 1.0.0 continua exigindo ano/trimestre. Edições por período ganham slug próprio e novos PDFs vão para `ebd/<slug>/`; o caminho legado continua aceito.
 - Admin e leitor exibem o período quando presente, com fallback para “Nº trimestre de AAAA”. O extrator ganhou `--schema-version 1.1.0` e `--period`.
 - Conferência em produção: ciclo `adultos-2026-11-29` com 13 lições, `edition.slug = 2022-1t-adultos`, ano/trimestre 2022/1, PDF e URLs da 1T2022 preservados; `/ebd` 200 com `noindex`.
-- E7.4 está em homologação. A criação sintética por período está coberta por testes de rota, mas não foi executada no preview porque o ambiente de Preview não tem banco/schema da EBD.
+- E7.4 foi **homologada pelo responsável em 30/11/2026**. A criação sintética por período está coberta por testes de rota, mas não foi executada no preview porque o ambiente de Preview não tem banco/schema da EBD. `/ebd` continua `noindex`; a abertura pública é decisão separada.
 
 ## Retomar em outro computador
 
