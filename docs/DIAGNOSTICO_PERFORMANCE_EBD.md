@@ -2,7 +2,7 @@
 
 **Data:** 2026-11-08
 **Autor:** OIKOS (análise somente leitura)
-**Estado:** diagnóstico concluído em 08/11/2026; correção publicada em 30/11/2026 (PR [#27](https://github.com/vulmarjunior/siteibopvh/pull/27), squash `b817378`); falta a homologação de uso real
+**Estado:** diagnóstico concluído em 08/11/2026; correção publicada em 30/11/2026 (PR [#27](https://github.com/vulmarjunior/siteibopvh/pull/27), squash `b817378`) e **homologada pelo responsável em 30/11/2026**
 **Escopo:** rotas públicas da EBD Digital em produção (`/ebd`, `/ebd/licao/:slug` e `/api/ebd/*`)
 **Fontes:** medições em produção, código do repositório e configuração de deploy. Nenhuma alteração de código, schema, deploy ou dado foi feita.
 
@@ -108,4 +108,4 @@ Validação local: `tsc`, lint, 213 testes e build verdes. Em produção, logo a
 | `/api/ebd/lessons/:slug` — repetição | 3,31–3,94 s | **0,14 s** (`X-Vercel-Cache: HIT`) |
 | `/api/ebd/search?q=Deus` | 1,69–2,30 s | **0,41 s** |
 
-A função passou a responder em `gru1` (`x-vercel-id: gru1::gru1`), a página `/ebd` foi servida com `X-Vercel-Cache: HIT`, o admin sem sessão continuou em 401, o PDF em 302 para URL assinada e `/api/health` em 200. A primeira medição foi feita imediatamente após o deploy, incluindo o cold start; ainda falta uma janela de ociosidade longa e a homologação de uso.
+A função passou a responder em `gru1` (`x-vercel-id: gru1::gru1`), a página `/ebd` foi servida com `X-Vercel-Cache: HIT`, o admin sem sessão continuou em 401, o PDF em 302 para URL assinada e `/api/health` em 200. A primeira medição foi feita imediatamente após o deploy, incluindo o cold start. A correção foi homologada pelo responsável em 30/11/2026. A janela de ociosidade longa pode ser acompanhada nas próximas visitas sem bloquear a entrega.

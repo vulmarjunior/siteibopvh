@@ -4,10 +4,6 @@ Fonte oficial das pendências deste projeto.
 
 ## Em aberto
 
-- **2026-11-08 — EBD Digital: lentidão no primeiro acesso e na troca de lições (diagnóstico OIKOS).**
-  **Correção publicada em 30/11/2026 (PR [#27](https://github.com/vulmarjunior/siteibopvh/pull/27), squash `b817378`).** Medições logo após o deploy: `/api/ebd/cycles` em **2,53 s** no primeiro acesso (antes 24,2 s) e **0,28 s** na repetição com `X-Vercel-Cache: HIT`; `/api/ebd/lessons/:slug` em **2,09 s** no primeiro acesso e **0,14 s** com HIT; `/ebd` com HIT; função confirmada em `gru1::gru1`. Falta a homologação de uso real. A branch moveu as funções para `gru1`, tirou o schema do caminho da requisição, adicionou cache de CDN, reduziu a rota da lição e fez prefetch das lições vizinhas. O schema passa a ser mantido pela migration idempotente `20261130120000_ebd_schema_idempotente`; o bootstrap manual é `npm run db:ensure-ebd`.
-  Medições em produção: primeiro `/api/ebd/cycles` em **24,2 s** (1,5–1,6 s depois de aquecido); `/api/ebd/lessons/:slug` em **3,3–3,9 s**; conteúdo da lição com apenas 11,5 KB. Causas principais: cold start com **41 comandos de schema** em `ensureEbdSchema`, função em `iad1` (EUA) com banco em `sa-east-1` (São Paulo), `Cache-Control: no-store` nas rotas públicas e consultas sequenciais na rota da lição. **Risco:** `ensureEbdSchema` e a migration `20261027120000_ebd_editions_cycles` contêm `DROP TABLE`; não executar a migration existente em produção, que já tem 13 lições publicadas. Diagnóstico completo, medições e ordem de correção em [DIAGNOSTICO_PERFORMANCE_EBD.md](DIAGNOSTICO_PERFORMANCE_EBD.md). Próximo passo: homologar em uso real e acompanhar as métricas.
-
 - **2026-10-27 — EBD Digital: E5 homologada e E6 publicada; decisão 3 (período editorial generalizado) pendente.**
   E1 concluída na edição real 1T2022; E2, E3 e E4 homologadas em 26/10/2026 e em
   produção. A Revisão 2 (aprovada em 27/10/2026) separou a **edição** (revista)
@@ -55,6 +51,9 @@ Fonte oficial das pendências deste projeto.
   [planos/E7_PERIODO_EDITORIAL.md](planos/E7_PERIODO_EDITORIAL.md).
 
 ## Concluídas
+
+- **2026-11-30 — EBD Digital: performance do portal homologada.**
+  Correção do PR [#27](https://github.com/vulmarjunior/siteibopvh/pull/27) (squash `b817378`) homologada pelo responsável em 30/11/2026. Medições em produção: `/api/ebd/cycles` em **2,53 s** no primeiro acesso (antes 24,2 s) e **0,28 s** com `X-Vercel-Cache: HIT`; lição em **2,09 s** no primeiro acesso e **0,14 s** com HIT; `/ebd` com HIT; função em `gru1::gru1`. O schema passou a ser mantido pela migration idempotente `20261130120000_ebd_schema_idempotente`; o bootstrap manual é `npm run db:ensure-ebd`. Diagnóstico e medições em [DIAGNOSTICO_PERFORMANCE_EBD.md](DIAGNOSTICO_PERFORMANCE_EBD.md).
 
 - **2026-11-24 — RLS nas tabelas públicas expostas ao PostgREST.**
   Os advisors do Supabase apontavam `RLS Disabled in Public` em
