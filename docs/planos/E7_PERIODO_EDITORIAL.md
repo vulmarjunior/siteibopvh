@@ -1,10 +1,11 @@
 # Período editorial generalizado — PRD e plano de execução (E7)
 
 > **Projeto:** siteibopvh (módulo `ebd`)
-> **Status:** aprovado
+> **Status:** aprovado; E7.1 em execução
 > **Homologação:** pendente
 > **Aprovado por:** Vulmar Junior em 2026-10-28
 > **Autorização de schema/banco:** Vulmar Junior em 2026-10-28 — sem drop de tabela ou dados
+> **Emenda de 2026-11-30:** o schema passa a ser atualizado por migration idempotente, fora do caminho da requisição, após a correção de performance do PR #27. A E7.1 entrega `slug`/`editorialPeriod`; ano/trimestre anuláveis ficam na E7.2, junto do contrato JSON 1.1.
 > **Revisão do plano:** 2 — refinamento técnico em 2026-10-28, após leitura de
 > `ebd-schema.ts`, `provenance.ts`, tipos e chamadas do admin; escopo e objetivo
 > inalterados
@@ -96,9 +97,10 @@ PDF das edições já publicadas e sem deixar de aceitar o JSON v1.0.0.
   bloquear o import; o período entra na comparação.
 - **RF13** — A lista de edições ordena por ano/trimestre quando presentes e
   coloca as edições só de período ao final, por data de criação.
-- **RF14** — O schema de produção é atualizado pelo `ensureEbdSchema` em runtime,
-  de forma idempotente, sem drop de tabela e sem perder a edição, as lições, o
-  ciclo ou os assets existentes.
+- **RF14** — O schema de produção é atualizado por migration idempotente
+  versionada, fora do caminho da requisição, sem drop de tabela e sem perder a
+  edição, as lições, o ciclo ou os assets existentes. O bootstrap manual
+  (`npm run db:ensure-ebd`) existe apenas para banco local/novo.
 - **RF15** — Os tipos públicos e administrativos expõem `slug`,
   `editorialPeriod` e `year`/`quarter` anuláveis; todos os pontos que exibem
   proveniência usam o mesmo rótulo.
@@ -135,16 +137,16 @@ PDF das edições já publicadas e sem deixar de aceitar o JSON v1.0.0.
 | 4 | Caminho do PDF | Novos uploads em `ebd/<slug>/revista-vN.pdf`; antigos intactos | Reprocessar o bucket quebraria o PDF público da 1T2022 |
 | 5 | Congelamento do slug | Regenera enquanto editável; congela no primeiro asset | Congelar na criação impediria corrigir metadados antes do upload |
 | 6 | Ordenação | Ano/trimestre desc; sem ano ao final por `createdAt` | `NULLS FIRST` do PostgreSQL jogaria edições sem ano para o topo |
-| 7 | Caminho de schema em produção | `ensureEbdSchema` em runtime, com migration Prisma equivalente para paridade | A Vercel não executa migrations; `CREATE TABLE IF NOT EXISTS` não altera tabela existente |
+| 7 | Caminho de schema em produção | Migration Prisma/Supabase idempotente, fora do request; bootstrap manual só para banco novo | O runtime foi retirado na correção de performance (PR #27); DDL por requisição não volta |
 | 8 | Rollback | Manter colunas antigas preenchidas e o índice composto; reverter só o código | Um schema irreversível impediria voltar atrás com segurança |
 
 ## 7. Entregas
 
 | ID | Entrega | Critério de aceite (verificável) | Status | Evidência |
 |---|---|---|---|---|
-| E7.1 | Modelo, upgrade de schema e backfill | `EbdEdition` com `slug` único, `editorialPeriod` e `year`/`quarter` anuláveis; unique composto antigo preservado; `ensureEbdSchema` atualiza banco existente sem drop, com backfill via `editionSlugFor` e `slug NOT NULL/UNIQUE` só depois; migration Prisma equivalente; testado em banco com o schema atual (não só vazio); contagem de edições conferida antes do backfill; autorização específica para alterar schema/banco registrada | planejado | |
-| E7.2 | Contrato JSON v1.1 e proveniência | `validateEbdImport` aceita 1.0.0 e 1.1.0; 1.1.0 aceita `(year + quarter)` ou `period`; campos normalizados para `number | null`; `editionDivergences` compara período e lida com nulos; extrator emite 1.1.0 sob flag; testes cobrem os dois contratos | planejado | |
-| E7.3 | Slug, caminho de PDF, tipos e admin | Edição nasce do JSON com período; slug gerado/regenerado enquanto editável e congelado no primeiro asset; lições usam o slug persistido; novos PDFs em `ebd/<slug>/`; `editionLabel` aceita ano/trimestre nulos e período; tipos públicos/admin, selects e mappers atualizados; admin exibe e edita o período; PATCH aceita nulos; lista ordena como RF13 | planejado | |
+| E7.1 | Slug da edição, período e backfill | `EbdEdition` ganha `slug` único e `editorialPeriod`; ano/trimestre continuam obrigatórios nesta entrega; unique composto antigo preservado; migration nova roda depois da `20261130120000_ebd_schema_idempotente`, sem drop; backfill via `editionSlugFor` e `slug NOT NULL/UNIQUE` só depois da conferência; testado em banco com o schema atual (não só vazio); contagem de edições registrada antes do backfill; autorização específica para alterar schema/banco registrada | em execução | |
+| E7.2 | Contrato JSON v1.1, período e ano/trimestre anuláveis | `validateEbdImport` aceita 1.0.0 e 1.1.0; 1.1.0 aceita `(year + quarter)` ou `period`; banco, Prisma e tipos passam a aceitar `year`/`quarter` nulos; `editionDivergences` compara período e lida com nulos; extrator emite 1.1.0 sob flag; testes cobrem os dois contratos | planejado | |
+| E7.3 | Caminho de PDF, admin, UI e criação por período | Edição nasce do JSON com período; slug gerado/regenerado enquanto editável e congelado no primeiro asset; lições usam o slug persistido; novos PDFs em `ebd/<slug>/`; `editionLabel` aceita ano/trimestre nulos e período; admin exibe e edita o período; PATCH aceita nulos; lista ordena como RF13 | planejado | |
 | E7.4 | Compatibilidade, testes e homologação | 1T2022 mantém slug, URLs, lições e caminho do PDF; edição sintética só de período é criada, importada e publicada em preview; v1.0.0 continua importando; `noindex` reconferido por header e DOM; testes, lint, build e CI verdes; roteiro de homologação executado e aceite registrado | planejado | |
 
 **Vocabulário de status:** `planejado` → `em execução` → `implementado` → `testado` → `homologado` → `publicado`. Também `bloqueado` e `abandonado`.
@@ -156,9 +158,9 @@ homologação). Entrega sem evidência não sobe de status.
 
 | Arquivo | Mudança |
 |---|---|
-| `prisma/schema.prisma` | `EbdEdition.slug @unique`, `editorialPeriod`, `year`/`quarter` opcionais; manter `@@unique` composto como legado |
-| `prisma/migrations/20261028120000_ebd_editorial_period/migration.sql` | ALTERs, backfill e índices equivalentes ao runtime; **sem drop** de tabela |
-| `src/api/ebd-schema.ts` | **Crítico:** upgrade idempotente do schema em produção; colunas, backfill, índices e `NOT NULL`; erro visível |
+| `prisma/schema.prisma` | `EbdEdition.slug @unique` e `editorialPeriod` na E7.1; `year`/`quarter` opcionais na E7.2; manter `@@unique` composto como legado |
+| `prisma/migrations/20261130130000_ebd_editorial_period/migration.sql` | ALTERs, backfill e índices; **sem drop**; roda depois da `20261130120000_ebd_schema_idempotente` |
+| `src/api/ebd-schema.ts` | Bootstrap manual: reflete o schema final para banco local/novo; **não roda no caminho da requisição** |
 | `src/lib/ebd/import.ts` | União de `schema_version`, campos opcionais, normalização, slug com período |
 | `src/lib/ebd/provenance.ts` | Metadados anuláveis, `editorialPeriod`, divergência de período, `quarterLabel` com nulo |
 | `src/lib/ebd/storage.ts` | `buildPdfStoragePath(slug, version)`, regex aceitando caminho legado e novo, `createUploadTarget` por slug |
@@ -198,7 +200,7 @@ homologação). Entrega sem evidência não sobe de status.
 
 | Item | Tipo | Impacto | Mitigação |
 |---|---|---|---|
-| `ensureEbdSchema` é o caminho real de produção | Risco crítico | `CREATE TABLE IF NOT EXISTS` não adiciona colunas em banco existente; a API quebraria com o schema antigo | Bloco de upgrade explícito, testado contra o schema atual; migration Prisma equivalente |
+| Schema de produção é migration, não runtime (PR #27) | Dependência | Migration precisa rodar depois da `20261130120000`; banco novo sem migration falha | Migration idempotente, bootstrap manual e teste em banco com schema atual |
 | Backfill do slug | Risco | Unique falha se houver slug repetido ou caractere não tratado | Backfill via `editionSlugFor` (mesma função do runtime), conferência de contagem e dry-run antes do `NOT NULL` |
 | Rollback | Risco | Remover o índice composto impediria o código anterior de rodar; edições só de período não são compreendidas pelo código antigo | Manter o índice composto e os campos antigos; reverter apenas o código enquanto não houver edição só de período |
 | `noindex` em SPA | Risco | O HTML estático de `/ebd` não traz `<meta name="robots">`; a proteção do shell depende do header | Conferir `X-Robots-Tag` e o DOM após JS na E7.4; não remover o header |
@@ -207,7 +209,7 @@ homologação). Entrega sem evidência não sobe de status.
 | Tipos públicos e administrativos | Risco | `year`/`quarter` deixam de ser `number`; selects e mappers quebram | Atualizar `EbdEditionRef`, `EbdAdminEditionRef`, `editionSelect`, `editionRefSelect` e `toEditionRef` |
 | Ordenação com nulos | Risco | Edições sem ano aparecem no topo | `nulls: 'last'` ou ordenação em memória |
 | Validador de caminho do PDF | Risco | Upload novo recusado pela regex antiga | Aceitar os dois formatos e testar ambos |
-| Erro silencioso no `ensure` | Risco | API segue com schema parcial | RNF7: log e falha visível, sem engolir o erro |
+| Erro silencioso na migration/bootstrap | Risco | Schema parcial ou deploy com coluna faltando | RNF7: log e falha visível, sem engolir o erro; conferência pós-migration |
 | `scripts/ebd/seed-sample.ts` | Dependência obsoleta | Referencia `prisma.ebdQuarter`, removido na E5; não deve ser usado | Atualização/remoção fora de escopo |
 | `agente.md` desatualizado | Dependência documental | Guia técnico é de 04/10, não menciona EBD e ainda cita Netlify | Usar planos e código como fonte; atualização fora de escopo |
 | Ambiente local sem credenciais | Dependência | Homologação do admin não roda nesta máquina | Implementar e testar por CI; homologar na máquina com sessão e bucket |
@@ -235,6 +237,8 @@ homologação). Entrega sem evidência não sobe de status.
 | 2026-10-28 | E7 (aprovação) | Plano aprovado pelo responsável; E7.1 passa a ser a próxima entrega, ainda sem código | Este documento; aprovação registrada no cabeçalho | Implementação não iniciada |
 | 2026-10-28 | E7 (revisão de lacunas) | Leitura de `AGENTS.md`, `agente.md`, `ebd-schema.ts`, `provenance.ts`, tipos e chamadas do admin; corrigido o caminho real de schema (runtime), preservado o índice composto para rollback e ampliado o mapa de arquivos; escopo inalterado | Este documento; commit de revisão | Nenhum código alterado |
 | 2026-10-28 | E7.1 (autorização) | Responsável autorizou a alteração de schema/banco sem drop; E7.1 permanece não iniciada | Este documento; autorização no cabeçalho | Nenhum código alterado |
+| 2026-11-30 | E7 (emenda) | A correção de performance (PR #27) retirou o `ensureEbdSchema` do caminho da requisição; o schema passa a ser atualizado por migration idempotente. Reordenado: E7.1 = `slug`/`editorialPeriod`; E7.2 = ano/trimestre anuláveis + JSON 1.1; E7.3 = PDF/admin/UI. Escopo funcional inalterado. | Este documento; PR #27 | Nenhum código da E7 alterado |
+| 2026-11-30 | E7.1 (início) | Schema Prisma, migration e backfill do slug; criação/importação passam a usar o slug persistido. Teste em banco com o schema atual ainda pendente de ambiente. | Branch `feat/ebd-e7-1-slug` | Implementação em andamento |
 
 ## 11. Verificações do OIKOS (append-only)
 

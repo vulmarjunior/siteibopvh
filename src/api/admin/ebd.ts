@@ -96,6 +96,8 @@ const audit = async (
 
 const editionRefSelect = {
   id: true,
+  slug: true,
+  editorialPeriod: true,
   publisher: true,
   year: true,
   quarter: true,
@@ -358,6 +360,7 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
       const created = await prisma.ebdEdition.create({
         data: {
           ...metadata,
+          slug: editionSlugFor(metadata.year, metadata.quarter, metadata.className),
           sourceFileName: data.source.file_name,
           sourceSha256: data.source.sha256,
           sourcePageCount: data.source.page_count,
@@ -483,7 +486,18 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
     try {
       const updated = await prisma.ebdEdition.update({
         where: { id },
-        data: { publisher, title, year, quarter, className, issue, volume },
+        data: {
+          publisher,
+          title,
+          year,
+          quarter,
+          className,
+          issue,
+          volume,
+          ...(editorialChanged
+            ? { slug: editionSlugFor(year, quarter, className) }
+            : {}),
+        },
       });
       await audit(prisma, req, 'ATUALIZAR_EDICAO_EBD', 'EbdEdition', id, {
         before: {
@@ -719,7 +733,7 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
       };
     });
 
-    const editionSlug = editionSlugFor(edition.year, edition.quarter, edition.className);
+    const editionSlug = edition.slug;
 
     await prisma.$transaction(async (tx) => {
       await tx.ebdEdition.update({

@@ -11,6 +11,8 @@ export type EbdScheduleKind = 'RULE' | 'RESCHEDULED' | 'NO_MEETING';
 
 export interface EbdAdminEditionRef {
   id: string;
+  slug: string;
+  editorialPeriod: string | null;
   publisher: string;
   year: number;
   quarter: number;

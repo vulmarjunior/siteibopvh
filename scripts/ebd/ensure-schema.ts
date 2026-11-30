@@ -7,8 +7,9 @@ import { ensureEbdSchema } from '../../src/api/ebd-schema.js';
  * Uso local/novo banco:
  *   npm run db:ensure-ebd
  *
- * Em produção o schema é mantido pela migration
- * `20261130120000_ebd_schema_idempotente`; este script não roda no deploy.
+ * Assume banco vazio/novo. Em banco existente, aplique as migrations
+ * (`20261130120000_ebd_schema_idempotente` e
+ * `20261130130000_ebd_editorial_period`); este script não roda no deploy.
  */
 const prisma = new PrismaClient();
 

@@ -910,6 +910,8 @@ enum EbdScheduleException {
 // A revista (objeto bibliográfico). Imutável; proveniência editorial.
 model EbdEdition {
   id              String       @id @default(cuid())
+  slug            String       @unique
+  editorialPeriod String?
   publisher       String
   year            Int
   quarter         Int

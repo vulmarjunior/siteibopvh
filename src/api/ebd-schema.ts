@@ -5,9 +5,10 @@ let ebdTablesEnsured = false;
 /**
  * Bootstrap manual do schema do módulo EBD Digital.
  *
- * Não é chamado no caminho de requisição: o schema em produção é mantido pela
- * migration `20261130120000_ebd_schema_idempotente`. Este utilitário existe
- * apenas para criar o schema em um banco local/novo, via
+ * Não é chamado no caminho de requisição: o schema em produção é mantido pelas
+ * migrations `20261130120000_ebd_schema_idempotente` e
+ * `20261130130000_ebd_editorial_period`. Este utilitário existe apenas para
+ * criar o schema em um banco local/novo (vazio), via
  * `npx tsx scripts/ebd/ensure-schema.ts`.
  *
  * O reset destrutivo do modelo anterior (E2–E4) foi removido: a produção já
@@ -32,6 +33,8 @@ export async function ensureEbdSchema(prisma: PrismaClient) {
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS "EbdEdition" (
         "id" TEXT NOT NULL,
+        "slug" TEXT NOT NULL,
+        "editorialPeriod" TEXT,
         "publisher" TEXT NOT NULL,
         "year" INTEGER NOT NULL,
         "quarter" INTEGER NOT NULL,
@@ -126,6 +129,7 @@ export async function ensureEbdSchema(prisma: PrismaClient) {
       );
     `);
 
+    await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "EbdEdition_slug_key" ON "EbdEdition"("slug");`);
     await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "EbdEdition_publisher_year_quarter_className_key" ON "EbdEdition"("publisher", "year", "quarter", "className");`);
     await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "EbdEdition_year_quarter_idx" ON "EbdEdition"("year", "quarter");`);
     await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "EbdCycle_slug_key" ON "EbdCycle"("slug");`);
