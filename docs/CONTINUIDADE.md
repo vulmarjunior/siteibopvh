@@ -1,12 +1,12 @@
 # Continuidade do projeto
 
-Atualizado em 2026-11-24.
+Atualizado em 2026-11-30.
 
 ## Estado atual
 
 - Repositório: `https://github.com/vulmarjunior/siteibopvh`
 - Branch de continuidade: `main` (produção)
-- Branch em andamento: `main` — E2, E3 e E4 homologadas e em produção; **E5 (ciclos e calendário) publicada e homologada em 27/10/2026; decisões da proveniência editorial tomadas em 27/10/2026 (Rev. 3), decisões 1, 2 e 5 implementadas e publicadas na Rev. 4 (PR [#25](https://github.com/vulmarjunior/siteibopvh/pull/25), squash `7695173`); edição órfã removida; E6 publicada em 27/10/2026 com o ciclo `adultos-2026-11-29`**; decisão 3 pendente
+- Branch em andamento: `main` — E2, E3 e E4 homologadas e em produção; **E5 (ciclos e calendário) publicada e homologada em 27/10/2026; decisões da proveniência editorial tomadas em 27/10/2026 (Rev. 3), decisões 1, 2 e 5 implementadas e publicadas na Rev. 4 (PR [#25](https://github.com/vulmarjunior/siteibopvh/pull/25), squash `7695173`); edição órfã removida; E6 publicada em 27/10/2026 com o ciclo `adultos-2026-11-29`**; decisão 3 em execução — E7.1 publicada em 30/11/2026
 - Hospedagem: Vercel, projeto `ibopvh`
 - Produção: `https://ibopvh.com.br`
 - Alias Vercel: `https://ibopvh.vercel.app`
@@ -22,6 +22,13 @@ Atualizado em 2026-11-24.
 - Medições após o deploy: `/api/ebd/cycles` **2,53 s** no primeiro acesso (antes 24,2 s) e **0,28 s** com `X-Vercel-Cache: HIT`; lição **2,09 s** no primeiro acesso e **0,14 s** com HIT; `/ebd` com HIT; `x-vercel-id: gru1::gru1`.
 - O schema da EBD passa a ser mantido pela migration idempotente `20261130120000_ebd_schema_idempotente`; o bootstrap manual é `npm run db:ensure-ebd`. **Não executar** a migration histórica `20261027120000_ebd_editions_cycles` em banco com conteúdo.
 - Validação local concluída (tsc, lint, 213 testes, build). A janela de ociosidade longa pode ser acompanhada nas próximas visitas; `/ebd` continua `noindex`.
+
+## E7.1 publicado em 30/11/2026 — slug e período editorial
+
+- PR [#28](https://github.com/vulmarjunior/siteibopvh/pull/28) integrado por squash (`450913c`): `EbdEdition` ganhou `slug` único e `editorialPeriod`; criação, correção de metadados e importação usam o slug persistido.
+- Migration `20261130130000_ebd_editorial_period` aplicada no Supabase. O backfill inicial gerou `2022-1t-dultos`; a edição foi corrigida para `2022-1t-adultos` e a migration idempotente `20261130140000_ebd_edition_slug_fix` foi publicada no PR [#29](https://github.com/vulmarjunior/siteibopvh/pull/29) (squash `45409a5`).
+- Conferência em produção: `/api/ebd/cycles` e a lição retornam `edition.slug = 2022-1t-adultos`; lições, ciclo, PDF e URLs da 1T2022 não mudaram.
+- `year`/`quarter` continuam obrigatórios nesta entrega. E7.2 (JSON 1.1 + ano/trimestre anuláveis), E7.3 (PDF/admin/UI por período) e E7.4 (compatibilidade e homologação) seguem pendentes. `/ebd` continua `noindex`.
 
 ## Retomar em outro computador
 
