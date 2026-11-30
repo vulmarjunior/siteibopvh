@@ -24,6 +24,8 @@ const SIZE_BYTES = 4_850_159;
 function edition(overrides: Record<string, unknown> = {}) {
   return {
     id: 'edition-1',
+    slug: '2026-4t-adultos',
+    editorialPeriod: null,
     publisher: 'Convenção Batista Fluminense',
     year: 2026,
     quarter: 4,
@@ -177,6 +179,7 @@ describe('POST /editions (edição nasce do JSON)', () => {
     expect(response.body.edition.id).toBe('edition-new');
     expect(prisma.ebdEdition.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
+        slug: '2022-1t-adultos',
         publisher: 'Convenção Batista Fluminense',
         title: 'Revista de Jovens e Adultos',
         year: 2022,
@@ -231,7 +234,12 @@ describe('PATCH /editions/:id (metadados antes do primeiro asset)', () => {
     expect(response.status).toBe(200);
     expect(prisma.ebdEdition.update).toHaveBeenCalledWith({
       where: { id: 'edition-1' },
-      data: expect.objectContaining({ year: 2023, quarter: 2, className: 'Jovens' }),
+      data: expect.objectContaining({
+        year: 2023,
+        quarter: 2,
+        className: 'Jovens',
+        slug: '2023-2t-jovens',
+      }),
     });
   });
 

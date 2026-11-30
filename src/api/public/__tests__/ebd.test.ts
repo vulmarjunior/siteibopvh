@@ -49,6 +49,8 @@ const cycleRow = {
   updatedAt: new Date('2026-10-28T02:29:05Z'),
   edition: {
     id: 'edition-1',
+    slug: '2022-1t-adultos',
+    editorialPeriod: null,
     publisher: 'Convenção Batista Fluminense',
     year: 2022,
     quarter: 1,
@@ -112,6 +114,7 @@ describe('rotas públicas da EBD', () => {
     expect(response.cacheControl).toContain('s-maxage=300');
     expect(response.cacheControl).toContain('stale-while-revalidate=600');
     expect(response.body.cycles[0].slug).toBe('adultos-2026-11-29');
+    expect(response.body.cycles[0].edition.slug).toBe('2022-1t-adultos');
   });
 
   it('serve a lição com cache e sem consulta extra ao PDF', async () => {
@@ -121,6 +124,7 @@ describe('rotas públicas da EBD', () => {
     expect(response.status).toBe(200);
     expect(response.cacheControl).toContain('s-maxage=300');
     expect(response.body.lesson.pdf.fileName).toBe('revista.pdf');
+    expect(response.body.lesson.edition.slug).toBe('2022-1t-adultos');
     expect(prisma.ebdPdfAsset.findFirst).not.toHaveBeenCalled();
   });
 });

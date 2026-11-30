@@ -26,6 +26,8 @@ export interface EbdFigure {
 /** A edição é a revista: proveniência editorial, nunca o rótulo público. */
 export interface EbdEditionRef {
   id: string;
+  slug: string;
+  editorialPeriod: string | null;
   publisher: string;
   year: number;
   quarter: number;

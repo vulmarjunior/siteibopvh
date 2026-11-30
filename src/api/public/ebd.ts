@@ -57,6 +57,8 @@ type CycleRow = Prisma.EbdCycleGetPayload<{ include: typeof cycleInclude }>;
 
 const editionSelect = {
   id: true,
+  slug: true,
+  editorialPeriod: true,
   publisher: true,
   year: true,
   quarter: true,
@@ -69,6 +71,8 @@ const editionSelect = {
 function toEditionRef(edition: Prisma.EbdEditionGetPayload<{ select: typeof editionSelect }>): EbdEditionRef {
   return {
     id: edition.id,
+    slug: edition.slug,
+    editorialPeriod: edition.editorialPeriod,
     publisher: edition.publisher,
     year: edition.year,
     quarter: edition.quarter,
