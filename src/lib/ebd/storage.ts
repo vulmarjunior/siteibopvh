@@ -9,7 +9,8 @@ export const MAX_EBD_PDF_BYTES = 50 * 1024 * 1024;
 const LOCAL_UPLOAD_SECRET = process.env.EBD_LOCAL_UPLOAD_SECRET
   || crypto.randomBytes(32).toString('hex');
 
-const PDF_PATH_PATTERN = /^ebd\/[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+\/[a-zA-Z0-9._-]+\/revista-v\d+\.pdf$/;
+// Aceita o formato legado (ano/trimestre/turma) e o novo (slug da edição).
+const PDF_PATH_PATTERN = /^ebd\/(?:[a-zA-Z0-9._-]+\/){1,3}revista-v\d+\.pdf$/;
 
 export interface LocalUploadPayload {
   editionId: string;
@@ -80,13 +81,8 @@ export function classSlug(className: string): string {
     .replace(/^-+|-+$/g, '') || 'turma';
 }
 
-export function buildPdfStoragePath(
-  year: number,
-  quarter: number,
-  className: string,
-  version: number,
-): string {
-  return `ebd/${year}/${quarter}/${classSlug(className)}/revista-v${version}.pdf`;
+export function buildPdfStoragePath(slug: string, version: number): string {
+  return `ebd/${slug}/revista-v${version}.pdf`;
 }
 
 export function isValidPdfStoragePath(storagePath: string): boolean {
@@ -198,16 +194,14 @@ export function getEbdStorageClient(): SupabaseClient | null {
 
 export async function createUploadTarget(input: {
   editionId: string;
-  year: number;
-  quarter: number;
-  className: string;
+  slug: string;
   version: number;
   fileName: string;
   sizeBytes: number;
   sha256: string;
   pageCount: number;
 }): Promise<EbdStorageTarget> {
-  const storagePath = buildPdfStoragePath(input.year, input.quarter, input.className, input.version);
+  const storagePath = buildPdfStoragePath(input.slug, input.version);
 
   if (isLocalEbdStorage()) {
     return {

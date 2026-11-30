@@ -95,6 +95,9 @@ describe('buildLessonNavigation', () => {
 describe('helpers de exibição', () => {
   it('formata trimestre, páginas e tamanho de arquivo', () => {
     expect(editionLabel(2022, 1)).toBe('1º trimestre de 2022');
+    expect(editionLabel(2022, 1, 'Edição especial')).toBe('Edição especial');
+    expect(editionLabel(null, null, 'Edição especial')).toBe('Edição especial');
+    expect(editionLabel(null, null)).toBe('Período não informado');
     expect(formatPageRange(16, 22)).toBe('p. 16–22');
     expect(formatPageRange(30, 30)).toBe('p. 30');
     expect(formatFileSize(4_850_159)).toBe('4,6 MB');

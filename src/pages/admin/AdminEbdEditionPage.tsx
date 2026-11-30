@@ -74,7 +74,12 @@ export default function AdminEbdEditionPage() {
   const [importBusy, setImportBusy] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [statusBusy, setStatusBusy] = useState(false);
-  const [metadataForm, setMetadataForm] = useState({ year: '', quarter: '', className: '' });
+  const [metadataForm, setMetadataForm] = useState({
+    year: '',
+    quarter: '',
+    editorialPeriod: '',
+    className: '',
+  });
   const [metadataBusy, setMetadataBusy] = useState(false);
   const [cycleForm, setCycleForm] = useState({ startsOn: today, weekday: '0', className: '' });
   const [preview, setPreview] = useState<EbdSchedulePreview | null>(null);
@@ -95,8 +100,9 @@ export default function AdminEbdEditionPage() {
       ));
       setCycleForm((current) => ({ ...current, className: current.className || data.edition.className }));
       setMetadataForm({
-        year: String(data.edition.year),
-        quarter: String(data.edition.quarter),
+        year: data.edition.year === null ? '' : String(data.edition.year),
+        quarter: data.edition.quarter === null ? '' : String(data.edition.quarter),
+        editorialPeriod: data.edition.editorialPeriod ?? '',
         className: data.edition.className,
       });
       const auditData = await ebdAdminRequest<{ audit: EbdAdminAuditEntry[] }>(`/editions/${editionId}/audit`).catch(() => ({ audit: [] }));
@@ -192,7 +198,7 @@ export default function AdminEbdEditionPage() {
       const validation = validateEbdImport(parsed);
       if (validation.ok === false) {
         setWarnings(validation.errors);
-        setError('O JSON não segue o esquema de importação v1.0.0.');
+        setError('O JSON não segue os esquemas de importação v1.0.0/v1.1.0.');
         return;
       }
       const data = validation.data;
@@ -202,7 +208,7 @@ export default function AdminEbdEditionPage() {
         fileName: data.source.file_name,
         sha256: data.source.sha256,
         lessons: data.lessons.length,
-        edition: `${data.edition.year} • ${data.edition.quarter}º trimestre • ${data.edition.class}`,
+        edition: `${editionLabel(data.edition.year, data.edition.quarter, data.edition.period)} • ${data.edition.class}`,
       });
     } catch {
       setJsonFile(null);
@@ -239,15 +245,28 @@ export default function AdminEbdEditionPage() {
   async function saveMetadata(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!edition) return;
-    const year = Number(metadataForm.year);
-    const quarter = Number(metadataForm.quarter);
+    const year = metadataForm.year.trim() ? Number(metadataForm.year) : null;
+    const quarter = metadataForm.quarter.trim() ? Number(metadataForm.quarter) : null;
+    const editorialPeriod = metadataForm.editorialPeriod.trim() || null;
     const className = metadataForm.className.trim();
-    if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+    if ((year === null) !== (quarter === null)) {
+      setError('Informe ano e trimestre juntos, ou use apenas o período editorial.');
+      return;
+    }
+    if (year !== null && (!Number.isInteger(year) || year < 1900 || year > 2100)) {
       setError('Informe um ano editorial válido.');
       return;
     }
-    if (!Number.isInteger(quarter) || quarter < 1 || quarter > 4) {
+    if (quarter !== null && (!Number.isInteger(quarter) || quarter < 1 || quarter > 4)) {
       setError('Informe o trimestre editorial de 1 a 4.');
+      return;
+    }
+    if (year === null && !editorialPeriod) {
+      setError('Informe ano + trimestre ou um período editorial.');
+      return;
+    }
+    if (editorialPeriod && editorialPeriod.length > 120) {
+      setError('O período editorial deve ter no máximo 120 caracteres.');
       return;
     }
     if (!className) {
@@ -261,7 +280,7 @@ export default function AdminEbdEditionPage() {
     try {
       await ebdAdminRequest(`/editions/${edition.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ year, quarter, className }),
+        body: JSON.stringify({ year, quarter, editorialPeriod, className }),
       });
       setNotice('Metadados editoriais corrigidos. Slug e caminho do PDF passam a usar estes valores.');
       await load();
@@ -372,7 +391,7 @@ export default function AdminEbdEditionPage() {
 
       <AdminEbdPageHeader
         title={edition.title}
-        subtitle={`${edition.publisher} • ${editionLabel(edition.year, edition.quarter)} • ${edition.className}`}
+        subtitle={`${edition.publisher} • ${editionLabel(edition.year, edition.quarter, edition.editorialPeriod)} • ${edition.className}`}
         backTo="/admin/ebd"
         backLabel="Edições da EBD"
         actions={
@@ -436,11 +455,11 @@ export default function AdminEbdEditionPage() {
           <article className="rounded-2xl bg-white p-5 shadow">
             <h2 className="flex items-center gap-2 font-serif text-xl font-bold">
               <FileJson className="h-5 w-5 text-amber-600" aria-hidden="true" />
-              Importar lições (JSON v1.0.0)
+              Importar lições (JSON v1.0.0 ou v1.1.0)
             </h2>
             <p className="mt-1 text-sm text-stone-600">
               O JSON de importação não muda: <code>edition.*</code> e <code>source.*</code> são proveniência editorial.
-              Esquema v1.0.0, hash SHA-256 e tamanho do PDF continuam como bloqueios.
+              Esquemas v1.0.0/v1.1.0, hash SHA-256 e tamanho do PDF continuam como bloqueios.
             </p>
 
             <div className="mt-4 grid gap-3">
@@ -485,7 +504,7 @@ export default function AdminEbdEditionPage() {
                   <p className="font-bold">Divergência informativa entre o JSON e a edição</p>
                   <p className="mt-1 text-xs">
                     O import <strong>não é bloqueado</strong> por estes campos. Editora, título,
-                    edição e volume passam a valer os valores do JSON; ano, trimestre e turma
+                    edição e volume passam a valer os valores do JSON; ano, trimestre, período e turma
                     permanecem os da edição.
                   </p>
                   <table className="mt-2 w-full text-xs">
@@ -717,7 +736,7 @@ export default function AdminEbdEditionPage() {
             <h2 className="font-serif text-lg font-bold">Proveniência editorial</h2>
             <dl className="mt-2 space-y-1 text-sm">
               <div><dt className="text-xs font-bold uppercase tracking-wide text-stone-500">Editora</dt><dd>{edition.publisher}</dd></div>
-              <div><dt className="text-xs font-bold uppercase tracking-wide text-stone-500">Período editorial</dt><dd>{editionLabel(edition.year, edition.quarter)}</dd></div>
+              <div><dt className="text-xs font-bold uppercase tracking-wide text-stone-500">Período editorial</dt><dd>{editionLabel(edition.year, edition.quarter, edition.editorialPeriod)}</dd></div>
               <div><dt className="text-xs font-bold uppercase tracking-wide text-stone-500">Turma</dt><dd>{edition.className}</dd></div>
               <div><dt className="text-xs font-bold uppercase tracking-wide text-stone-500">Edição / volume</dt><dd>{edition.issue ?? '—'} / {edition.volume ?? '—'}</dd></div>
               <div><dt className="text-xs font-bold uppercase tracking-wide text-stone-500">Origem</dt><dd className="break-all text-xs">{edition.sourceFileName ?? '—'}</dd></div>
@@ -730,8 +749,8 @@ export default function AdminEbdEditionPage() {
                   Corrigir metadados
                 </p>
                 <p className="mt-1 text-xs text-stone-600">
-                  Enquanto a edição não tiver PDF, lições nem ciclos, ano, trimestre e turma podem ser
-                  corrigidos. Depois disso, ficam bloqueados.
+                  Enquanto a edição não tiver PDF, lições nem ciclos, ano, trimestre, período e turma
+                  podem ser corrigidos. Depois disso, ficam bloqueados.
                 </p>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <label className="text-xs font-semibold">
@@ -743,7 +762,6 @@ export default function AdminEbdEditionPage() {
                       value={metadataForm.year}
                       onChange={(event) => setMetadataForm((current) => ({ ...current, year: event.target.value }))}
                       className="mt-1 w-full rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
-                      required
                     />
                   </label>
                   <label className="text-xs font-semibold">
@@ -753,11 +771,22 @@ export default function AdminEbdEditionPage() {
                       onChange={(event) => setMetadataForm((current) => ({ ...current, quarter: event.target.value }))}
                       className="mt-1 w-full rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
                     >
+                      <option value="">—</option>
                       <option value="1">1º</option>
                       <option value="2">2º</option>
                       <option value="3">3º</option>
                       <option value="4">4º</option>
                     </select>
+                  </label>
+                  <label className="col-span-2 text-xs font-semibold">
+                    Período editorial (quando não houver ano/trimestre)
+                    <input
+                      value={metadataForm.editorialPeriod}
+                      onChange={(event) => setMetadataForm((current) => ({ ...current, editorialPeriod: event.target.value }))}
+                      maxLength={120}
+                      placeholder="Ex.: 3º trimestre de 2010"
+                      className="mt-1 w-full rounded-lg border border-stone-300 px-2 py-1.5 text-sm"
+                    />
                   </label>
                   <label className="col-span-2 text-xs font-semibold">
                     Turma
@@ -781,7 +810,7 @@ export default function AdminEbdEditionPage() {
             ) : (
               <p className="mt-4 flex items-start gap-2 rounded-xl bg-stone-100 p-3 text-xs text-stone-600">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Ano, trimestre e turma ficam bloqueados depois do primeiro PDF, lição ou ciclo.
+                Ano, trimestre, período e turma ficam bloqueados depois do primeiro PDF, lição ou ciclo.
                 A proveniência acima continua visível.
               </p>
             )}

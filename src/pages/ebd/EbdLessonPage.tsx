@@ -205,7 +205,7 @@ export default function EbdLessonPage() {
               ) : null}
               <p className="mt-1 text-sm ebd-muted">
                 {lesson.edition.publisher} • {lesson.edition.title} •{' '}
-                {editionLabel(lesson.edition.year, lesson.edition.quarter)} •{' '}
+                {editionLabel(lesson.edition.year, lesson.edition.quarter, lesson.edition.editorialPeriod)} •{' '}
                 {formatPageRange(lesson.startPage, lesson.endPage)}
               </p>
 
@@ -305,7 +305,7 @@ export default function EbdLessonPage() {
                 <footer className="mt-8 border-t ebd-border pt-4 text-xs leading-relaxed ebd-muted">
                   <p>
                     Conteúdo editorial: {lesson.edition.title} • {lesson.edition.publisher} •{' '}
-                    {editionLabel(lesson.edition.year, lesson.edition.quarter)}
+                    {editionLabel(lesson.edition.year, lesson.edition.quarter, lesson.edition.editorialPeriod)}
                     {lesson.edition.issue ? ` • Edição ${lesson.edition.issue}` : ''}
                     {lesson.edition.volume ? ` • Volume ${lesson.edition.volume}` : ''}.
                   </p>

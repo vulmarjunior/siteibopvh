@@ -279,7 +279,7 @@ export default function AdminEbdLessonPage() {
       </Helmet>
       <AdminEbdPageHeader
         title={`Lição ${lesson.number} — ${lesson.title}`}
-        subtitle={`${editionLabel(lesson.edition.year, lesson.edition.quarter)} • ${lesson.edition.className} • ${lesson.baseText}`}
+        subtitle={`${editionLabel(lesson.edition.year, lesson.edition.quarter, lesson.edition.editorialPeriod)} • ${lesson.edition.className} • ${lesson.baseText}`}
         backTo={`/admin/ebd/${lesson.editionId}`}
         backLabel="Voltar à edição"
         actions={<EbdStatusBadge status={lesson.status} />}

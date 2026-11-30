@@ -120,6 +120,7 @@ function fakePrisma(options: {
         if (args?.select?.id) return options.conflict ?? null;
         return editionRow;
       }),
+      findFirst: vi.fn(async () => options.conflict ?? null),
       create: vi.fn(async (args: any) => ({ ...editionRow, ...args.data, id: 'edition-new' })),
       update: vi.fn(async (args: any) => ({ ...editionRow, ...args.data })),
     },
@@ -220,6 +221,29 @@ describe('POST /editions (edição nasce do JSON)', () => {
     expect(response.body.details.length).toBeGreaterThan(0);
     expect(prisma.ebdEdition.create).not.toHaveBeenCalled();
   });
+
+  it('cria edição 1.1.0 só de período com slug derivado', async () => {
+    const prisma = fakePrisma();
+    const json: any = payload();
+    json.schema_version = '1.1.0';
+    json.edition = {
+      ...json.edition,
+      year: null,
+      quarter: null,
+      period: '3º trimestre de 2010',
+    };
+    const response = await request(prisma, 'POST', '/editions', { data: json });
+
+    expect(response.status).toBe(201);
+    expect(prisma.ebdEdition.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        slug: '3o-trimestre-de-2010-adultos',
+        year: null,
+        quarter: null,
+        editorialPeriod: '3º trimestre de 2010',
+      }),
+    });
+  });
 });
 
 describe('PATCH /editions/:id (metadados antes do primeiro asset)', () => {
@@ -250,6 +274,27 @@ describe('PATCH /editions/:id (metadados antes do primeiro asset)', () => {
     expect(response.status).toBe(409);
     expect(response.body.error).toContain('não tiver PDF');
     expect(prisma.ebdEdition.update).not.toHaveBeenCalled();
+  });
+
+  it('aceita período editorial sem ano/trimestre enquanto editável', async () => {
+    const prisma = fakePrisma();
+    const response = await request(prisma, 'PATCH', '/editions/edition-1', {
+      year: null,
+      quarter: null,
+      editorialPeriod: 'Edição especial',
+      className: 'Adultos',
+    });
+
+    expect(response.status).toBe(200);
+    expect(prisma.ebdEdition.update).toHaveBeenCalledWith({
+      where: { id: 'edition-1' },
+      data: expect.objectContaining({
+        year: null,
+        quarter: null,
+        editorialPeriod: 'Edição especial',
+        slug: 'edicao-especial-adultos',
+      }),
+    });
   });
 });
 

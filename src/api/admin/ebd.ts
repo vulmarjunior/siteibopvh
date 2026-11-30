@@ -5,7 +5,7 @@ import { hasAdminPermission } from '../../lib/admin/permissions.js';
 import {
   assertImportHash,
   cycleSlugFor,
-  editionSlugFor,
+  editionSlugForImport,
   lessonSlugFor,
   validateEbdImport,
   type EbdImportPayload,
@@ -333,25 +333,25 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
       title: data.edition.title,
       year: data.edition.year,
       quarter: data.edition.quarter,
+      editorialPeriod: data.edition.period ?? null,
       className: data.edition.class,
       issue: data.edition.issue ?? null,
       volume: data.edition.volume ?? null,
     };
+    const slug = editionSlugForImport({
+      year: metadata.year,
+      quarter: metadata.quarter,
+      period: metadata.editorialPeriod,
+      class: metadata.className,
+    });
 
-    const existing = await prisma.ebdEdition.findUnique({
-      where: {
-        publisher_year_quarter_className: {
-          publisher: metadata.publisher,
-          year: metadata.year,
-          quarter: metadata.quarter,
-          className: metadata.className,
-        },
-      },
+    const existing = await prisma.ebdEdition.findFirst({
+      where: { slug },
       select: { id: true },
     });
     if (existing) {
       return res.status(409).json({
-        error: 'Já existe uma edição dessa editora, ano, trimestre e turma.',
+        error: 'Já existe uma edição com esse período e turma.',
         editionId: existing.id,
       });
     }
@@ -360,7 +360,7 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
       const created = await prisma.ebdEdition.create({
         data: {
           ...metadata,
-          slug: editionSlugFor(metadata.year, metadata.quarter, metadata.className),
+          slug,
           sourceFileName: data.source.file_name,
           sourceSha256: data.source.sha256,
           sourcePageCount: data.source.page_count,
@@ -433,22 +433,45 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
     const body = req.body ?? {};
     const publisher = body.publisher === undefined ? existing.publisher : text(body.publisher, 160);
     const title = body.title === undefined ? existing.title : text(body.title, 200);
-    const year = body.year === undefined ? existing.year : integer(body.year);
-    const quarter = body.quarter === undefined ? existing.quarter : integer(body.quarter);
+    const year = body.year === undefined
+      ? existing.year
+      : body.year === null || body.year === ''
+        ? null
+        : integer(body.year);
+    const quarter = body.quarter === undefined
+      ? existing.quarter
+      : body.quarter === null || body.quarter === ''
+        ? null
+        : integer(body.quarter);
+    const editorialPeriod = body.editorialPeriod === undefined
+      ? existing.editorialPeriod
+      : text(body.editorialPeriod, 120) || null;
     const className = body.className === undefined ? existing.className : text(body.className, 80);
     const issue = body.issue === undefined ? existing.issue : body.issue === null || body.issue === '' ? null : integer(body.issue);
     const volume = body.volume === undefined ? existing.volume : body.volume === null || body.volume === '' ? null : integer(body.volume);
     if (!publisher || !title) return res.status(400).json({ error: 'Editora e título são obrigatórios.' });
-    if (year === null || year < 1900 || year > 2100) return res.status(400).json({ error: 'Informe um ano editorial válido.' });
-    if (quarter === null || quarter < 1 || quarter > 4) return res.status(400).json({ error: 'Informe o trimestre editorial de 1 a 4.' });
+    if ((year === null) !== (quarter === null)) {
+      return res.status(400).json({ error: 'Informe ano e trimestre juntos, ou use apenas o período editorial.' });
+    }
+    if (year !== null && (year < 1900 || year > 2100)) {
+      return res.status(400).json({ error: 'Informe um ano editorial válido.' });
+    }
+    if (quarter !== null && (quarter < 1 || quarter > 4)) {
+      return res.status(400).json({ error: 'Informe o trimestre editorial de 1 a 4.' });
+    }
+    if (year === null && !editorialPeriod) {
+      return res.status(400).json({ error: 'Informe ano + trimestre ou um período editorial.' });
+    }
     if (!className) return res.status(400).json({ error: 'Informe a turma da edição.' });
     if (issue !== null && (issue < 1 || issue > 9999)) return res.status(400).json({ error: 'Edição inválida.' });
     if (volume !== null && (volume < 1 || volume > 9999)) return res.status(400).json({ error: 'Volume inválido.' });
 
     const editorialChanged = year !== existing.year
       || quarter !== existing.quarter
+      || editorialPeriod !== existing.editorialPeriod
       || className !== existing.className;
 
+    let nextSlug = existing.slug;
     if (editorialChanged) {
       const counts = await prisma.ebdEdition.findUnique({
         where: { id },
@@ -465,21 +488,16 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
         : false;
       if (!editable) {
         return res.status(409).json({
-          error: 'Ano, trimestre e turma só podem ser corrigidos enquanto a edição não tiver PDF, lições ou ciclos.',
+          error: 'Ano, trimestre, período e turma só podem ser corrigidos enquanto a edição não tiver PDF, lições ou ciclos.',
         });
       }
-    }
-
-    const uniqueChanged = publisher !== existing.publisher || editorialChanged;
-    if (uniqueChanged) {
-      const conflict = await prisma.ebdEdition.findUnique({
-        where: {
-          publisher_year_quarter_className: { publisher, year, quarter, className },
-        },
+      nextSlug = editionSlugForImport({ year, quarter, period: editorialPeriod, class: className });
+      const conflict = await prisma.ebdEdition.findFirst({
+        where: { slug: nextSlug, id: { not: id } },
         select: { id: true },
       });
-      if (conflict && conflict.id !== id) {
-        return res.status(409).json({ error: 'Já existe uma edição dessa editora, ano, trimestre e turma.' });
+      if (conflict) {
+        return res.status(409).json({ error: 'Já existe uma edição com esse período e turma.' });
       }
     }
 
@@ -491,25 +509,36 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
           title,
           year,
           quarter,
+          editorialPeriod,
           className,
           issue,
           volume,
-          ...(editorialChanged
-            ? { slug: editionSlugFor(year, quarter, className) }
-            : {}),
+          ...(editorialChanged ? { slug: nextSlug } : {}),
         },
       });
       await audit(prisma, req, 'ATUALIZAR_EDICAO_EBD', 'EbdEdition', id, {
         before: {
+          slug: existing.slug,
           publisher: existing.publisher,
           title: existing.title,
           year: existing.year,
           quarter: existing.quarter,
+          editorialPeriod: existing.editorialPeriod,
           className: existing.className,
           issue: existing.issue,
           volume: existing.volume,
         },
-        after: { publisher, title, year, quarter, className, issue, volume },
+        after: {
+          slug: nextSlug,
+          publisher,
+          title,
+          year,
+          quarter,
+          editorialPeriod,
+          className,
+          issue,
+          volume,
+        },
       });
       return res.json({ edition: updated });
     } catch (error) {
@@ -548,9 +577,7 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
     try {
       const target = await createUploadTarget({
         editionId: id,
-        year: edition.year,
-        quarter: edition.quarter,
-        className: edition.className,
+        slug: edition.slug,
         version,
         fileName,
         sizeBytes,
@@ -604,7 +631,7 @@ export function createAdminEbdRouter(prisma: PrismaClient) {
 
     if (version === null || version < 1) return res.status(400).json({ error: 'Versão inválida.' });
     if (!isValidPdfStoragePath(storagePath)) return res.status(400).json({ error: 'Caminho do PDF inválido.' });
-    const expectedPath = buildPdfStoragePath(edition.year, edition.quarter, edition.className, version);
+    const expectedPath = buildPdfStoragePath(edition.slug, version);
     if (storagePath !== expectedPath) return res.status(400).json({ error: 'Caminho do PDF não corresponde à versão.' });
     if (!fileName || !/\.pdf$/i.test(fileName)) return res.status(400).json({ error: 'Nome do PDF inválido.' });
     if (sizeBytes === null || sizeBytes < 1 || sizeBytes > MAX_PDF_BYTES) return res.status(400).json({ error: 'Tamanho do PDF inválido.' });

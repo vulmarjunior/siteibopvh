@@ -3,6 +3,7 @@ import {
   assertImportHash,
   cycleSlugFor,
   editionSlugFor,
+  editionSlugForPeriod,
   lessonSlugFor,
   validateEbdImport,
 } from '../import';
@@ -66,6 +67,58 @@ describe('validateEbdImport', () => {
     expect(result.ok).toBe(false);
   });
 
+  it('aceita o contrato 1.1.0 com período livre e sem ano/trimestre', () => {
+    const payload: any = validPayload();
+    payload.schema_version = '1.1.0';
+    payload.edition = {
+      ...payload.edition,
+      year: null,
+      quarter: null,
+      period: '3º trimestre de 2010',
+    };
+    const result = validateEbdImport(payload);
+    expect(result.ok).toBe(true);
+    if (result.ok === true) {
+      expect(result.data.schema_version).toBe('1.1.0');
+      expect(result.data.edition.year).toBeNull();
+      expect(result.data.edition.quarter).toBeNull();
+      expect(result.data.edition.period).toBe('3º trimestre de 2010');
+    }
+  });
+
+  it('aceita o contrato 1.1.0 com ano/trimestre e período complementar', () => {
+    const payload: any = validPayload();
+    payload.schema_version = '1.1.0';
+    payload.edition.period = '1º trimestre de 2022';
+    const result = validateEbdImport(payload);
+    expect(result.ok).toBe(true);
+  });
+
+  it('recusa 1.1.0 sem ano/trimestre e sem período', () => {
+    const payload: any = validPayload();
+    payload.schema_version = '1.1.0';
+    payload.edition.year = null;
+    payload.edition.quarter = null;
+    const result = validateEbdImport(payload);
+    expect(result.ok).toBe(false);
+  });
+
+  it('recusa 1.1.0 com apenas um dos campos de ano/trimestre', () => {
+    const payload: any = validPayload();
+    payload.schema_version = '1.1.0';
+    payload.edition.quarter = null;
+    payload.edition.period = 'Período especial';
+    const result = validateEbdImport(payload);
+    expect(result.ok).toBe(false);
+  });
+
+  it('continua exigindo ano/trimestre no contrato 1.0.0', () => {
+    const payload: any = validPayload();
+    payload.edition.year = null;
+    payload.edition.quarter = null;
+    expect(validateEbdImport(payload).ok).toBe(false);
+  });
+
   it('recusa hash inválido', () => {
     const payload = validPayload();
     payload.source.sha256 = 'invalido';
@@ -118,6 +171,9 @@ describe('slugs da EBD', () => {
     expect(editionSlugFor(2022, 1, 'Jovens e Adultos')).toBe('2022-1t-jovens-e-adultos');
     expect(lessonSlugFor('2022-1t-adultos', 1)).toBe('2022-1t-adultos-licao-01');
     expect(lessonSlugFor('2022-1t-adultos', 13)).toBe('2022-1t-adultos-licao-13');
+    expect(editionSlugForPeriod('3º trimestre de 2010', 'Adultos')).toBe(
+      '3o-trimestre-de-2010-adultos',
+    );
   });
 
   it('gera o slug permanente do ciclo pela turma e pela lição 1', () => {

@@ -21,8 +21,9 @@ O script:
 - lê o texto base na página de título de cada lição;
 - remove números de página, desfaz hifenação e separa introdução, seções,
   perguntas e leitura diária;
-- grava o JSON no esquema de importação **v1.0.0**, com `review.status: "draft"`,
-  porque a revisão humana é obrigatória;
+- grava o JSON no esquema de importação **v1.0.0** por padrão (ou **v1.1.0** com
+  `--schema-version 1.1.0`), com `review.status: "draft"`, porque a revisão humana
+  é obrigatória;
 - imprime um relatório com seções, perguntas, leituras e avisos por lição.
 
 Opções úteis:
@@ -32,6 +33,7 @@ Opções úteis:
 --page-offset                    diferença entre página impressa e PDF (padrão 2)
 --summary-page                   página do Sumário (padrão 3)
 --year --quarter --issue --volume --class --publisher --edition-title
+--schema-version 1.0.0|1.1.0 --period "3º trimestre de 2010"
 ```
 
 Para outra edição, confira o Sumário, o deslocamento de páginas e o template
